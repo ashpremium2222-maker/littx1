@@ -1319,14 +1319,17 @@ async function ensureTicketGenerated(sale) {
 const RZP_KEY_ID = process.env.RAZORPAY_KEY_ID || '';
 const RZP_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || '';
 const PAYMENT_CREDENTIALS_CONFIGURED = Boolean(RZP_KEY_ID && RZP_KEY_SECRET);
-const TEST_MODE = process.env.NODE_ENV === 'test' || (process.env.NODE_ENV === 'development' && process.env.PAYMENT_TEST_MODE === 'true');
+// This flag is deliberately opt-in. It supports end-to-end ticket testing on
+// a deployed preview or production URL without contacting Razorpay; no charge
+// is ever attempted while it is enabled.
+const TEST_MODE = process.env.NODE_ENV === 'test' || process.env.PAYMENT_TEST_MODE === 'true';
 
 let razorpay = null;
 if (PAYMENT_CREDENTIALS_CONFIGURED) {
     const Razorpay = require('razorpay');
     razorpay = new Razorpay({ key_id: RZP_KEY_ID, key_secret: RZP_KEY_SECRET });
 }
-if (TEST_MODE) console.warn('[Payments] Explicit non-production test mode enabled.');
+if (TEST_MODE) console.warn('[Payments] Explicit test mode enabled — no real payments will be attempted.');
 
 // Privileged routes fail closed until an operator supplies a secret.
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
