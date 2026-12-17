@@ -687,6 +687,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 <script>
 /* The event catalogue is populated only from the published-events API. */
 const E=[];
+const requestedEventId=new URLSearchParams(location.search).get('event')||'';
+let requestedEventOpened=false;
 const TIERS=[['Regular Pass',1,150],['VIP Pass',2,50],['Fan Pit / Lounge',3.5,20]];
 const CATS=['All events','Concerts','Festival','Workshop','Parties'];
 
@@ -817,14 +819,14 @@ $('dSearch').onclick=openSearch;
 /* ---------- DETAIL ---------- */
 let cur=0,qty=[1,0,0];
 $('thumbs').innerHTML=E.map((e,i)=>`<div class="th" data-i="${i}">${art(e)}</div>`).join('');
-function openDetail(i){const event=E[i];if(!event?.id)return;location.href=`/events?event=${encodeURIComponent(event.slug||event.id)}`}
+function openDetail(i){const event=E[i];if(!event)return;$('thumbs').innerHTML=E.map((item,index)=>`<div class="th" data-i="${index}">${art(item)}</div>`).join('');setDetail(i,true);push('detail')}
 function setDetail(i,first){cur=i;const e=E[i];
   document.querySelectorAll('.th').forEach((t,k)=>t.classList.toggle('on',k===i));
-  const t=document.querySelector(`.th[data-i="${i}"]`);setTimeout(()=>$('thumbs').scrollTo({left:t.offsetLeft-$('thumbs').clientWidth/2+t.offsetWidth/2,behavior:first?'auto':'smooth'}),30);
+  const t=document.querySelector(`.th[data-i="${i}"]`);if(t)setTimeout(()=>$('thumbs').scrollTo({left:t.offsetLeft-$('thumbs').clientWidth/2+t.offsetWidth/2,behavior:first?'auto':'smooth'}),30);
   $('hart').innerHTML=art(e)+`${e.soldout?'<span class="pillb" style="position:absolute;left:12px;top:12px;z-index:5;background:rgba(10,9,18,.92);color:#F5F2EA">SOLD OUT</span>':''}<button class="hrt${isSaved(i)?' on':''}" data-h="${i}" aria-label="Save">${I('heart')}</button><button class="hrt" id="shBtn" style="right:58px" aria-label="Share">${I('share')}</button><div class="going" id="goingB" style="cursor:pointer"><span class="av">${avs(3)}</span><span style="margin-left:14px" id="gc"></span></div>`;
   $('hart').classList.remove('sw');void $('hart').offsetWidth;$('hart').classList.add('sw');
   count($('gc'),e.going,v=>(v>=1000?(v/1000).toFixed(1)+'K':Math.round(v))+' people are going',900);
-  $('tags').innerHTML=e.tg.map(x=>`<span class="tg">${x}</span>`).join('')+`<button class="tg org" data-o="${e.org}">${ORG[e.org].n} ›</button>`;$('dT').textContent=e.t;$('dD').textContent=e.d;
+  $('tags').innerHTML=e.tg.map(x=>`<span class="tg">${x}</span>`).join('')+`<span class="tg org">${esc(e.organizerName||'Stageway')}</span>`;$('dT').textContent=e.t;$('dD').textContent=e.d;
   $('dP').textContent=`IDR ${short(e.price)} - IDR ${short(e.price*2.7)}`;$('dV').textContent=e.venue;
   ['tags','dT','dD'].forEach(k=>{const x=$(k);x.classList.remove('sw');void x.offsetWidth;x.classList.add('sw')});
   qty=e.soldout?[0,0,0]:[1,0,0];renderTiers();total()}
@@ -1410,6 +1412,7 @@ async function syncRealtimeEvents() {
         const liveCities=[...new Set(liveEvents.map(e=>e.city).filter(Boolean))];CITIES=liveCities;if(liveCities.length&&!liveCities.includes(ST.city))ST.city=liveCities[0];save();cityLabel();
         renderMas();
         renderRails();
+        if(!requestedEventOpened&&requestedEventId){const index=liveEvents.findIndex(event=>event.id===requestedEventId||event.slug===requestedEventId);if(index>=0){requestedEventOpened=true;setTimeout(()=>openDetail(index),0)}}
     } else { CITIES=[];E.splice(0,E.length); renderMas(); renderRails(); }
     } else { aiLiveState='empty';CITIES=[];E.splice(0,E.length);renderMas();renderRails(); }
   } catch (err) { aiLiveState='unavailable';CITIES=[];E.splice(0,E.length);renderMas();renderRails();toast('Live event catalog is unavailable','!'); }

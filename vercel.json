@@ -129,11 +129,11 @@
     },
     {
       "source": "/events",
-      "destination": "/app.html"
+      "destination": "/vibora-littx.html"
     },
     {
       "source": "/events/(.*)",
-      "destination": "/app.html"
+      "destination": "/vibora-littx.html"
     },
     {
       "source": "/vibora",
