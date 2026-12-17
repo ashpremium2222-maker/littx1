@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { STAGEWAY_THEME } from '../organizer-portal/theme'
+import PortalExperienceHeader from '../components/PortalExperienceHeader'
 
 // ==================== TYPES ====================
 interface PRUser {
@@ -945,7 +946,7 @@ function PRDashboard({
   })
 
   return (
-    <div style={{
+    <div className="vibe-portal vibe-pr" data-theme={themeMode} style={{
       minHeight: '100vh',
       background: STAGEWAY_THEME.canvasBg,
       color: STAGEWAY_THEME.textPrimary,
@@ -1134,16 +1135,28 @@ function PRDashboard({
       </header>
 
       {/* Main Container */}
-      <main style={{ flex: 1, padding: '24px 32px', maxWidth: 1300, width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
+      <main className="vibe-pr-dashboard" style={{ flex: 1, padding: '24px 32px', maxWidth: 1300, width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
+        <PortalExperienceHeader
+          kind="pr"
+          eyebrow={`${prUser.displayName} / ${activeTab === 'overview' ? 'Performance desk' : activeTab}`}
+          title={events[0]?.name || 'Turn your crowd into a sell-out.'}
+          description="Share, sell and issue passes with the same speed and clarity as the ticket-buying experience your guests use."
+          actionLabel="Issue a pass"
+          onAction={() => setShowSell(true)}
+          primaryMetric={String(totalSold).padStart(2, '0')}
+          primaryMetricLabel="passes attributed to you"
+          secondaryMetric={`₹${totalRevenue.toLocaleString()}`}
+          secondaryMetricLabel="verified sales value"
+        />
         {/* KPI Row (always visible across tabs) */}
-        <div style={{
+        <div className="vibe-pr-kpis" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: 16,
           marginBottom: 28
         }}>
           {/* KPI 1: Passes Sold */}
-          <div style={{
+          <div className="vibe-pr-kpi" style={{
             background: STAGEWAY_THEME.surface,
             border: `1px solid ${STAGEWAY_THEME.borderMedium}`,
             borderRadius: 12,
@@ -1161,7 +1174,7 @@ function PRDashboard({
           </div>
 
           {/* KPI 2: Total Revenue */}
-          <div style={{
+          <div className="vibe-pr-kpi" style={{
             background: STAGEWAY_THEME.surface,
             border: `1px solid ${STAGEWAY_THEME.borderMedium}`,
             borderRadius: 12,
@@ -1179,7 +1192,7 @@ function PRDashboard({
           </div>
 
           {/* KPI 3: Confirmed Passes */}
-          <div style={{
+          <div className="vibe-pr-kpi" style={{
             background: STAGEWAY_THEME.surface,
             border: `1px solid ${STAGEWAY_THEME.borderMedium}`,
             borderRadius: 12,
@@ -1197,7 +1210,7 @@ function PRDashboard({
           </div>
 
           {/* KPI 4: Pending Approvals */}
-          <div style={{
+          <div className="vibe-pr-kpi" style={{
             background: STAGEWAY_THEME.surface,
             border: `1px solid ${STAGEWAY_THEME.borderMedium}`,
             borderRadius: 12,
@@ -1217,9 +1230,9 @@ function PRDashboard({
 
         {/* ================= TAB 1: OVERVIEW ================= */}
         {activeTab === 'overview' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+          <div className="vibe-pr-overview" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
             {/* Quick action card */}
-            <div style={{
+            <div className="vibe-pr-welcome" style={{
               background: `linear-gradient(135deg, ${STAGEWAY_THEME.surface} 0%, ${STAGEWAY_THEME.light} 100%)`,
               border: `1px solid ${STAGEWAY_THEME.borderMedium}`,
               borderRadius: 14,
@@ -1272,7 +1285,7 @@ function PRDashboard({
             </div>
 
             {/* Recent Sales preview */}
-            <div style={{
+            <div className="vibe-pr-orders" style={{
               background: STAGEWAY_THEME.surface,
               border: `1px solid ${STAGEWAY_THEME.borderMedium}`,
               borderRadius: 14,

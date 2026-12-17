@@ -29,9 +29,9 @@ export default function OverviewTab({
     .slice(0, 8)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div className="vibe-organizer-overview" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {/* KPI METRIC CARDS */}
-      <div
+      <div className="vibe-kpi-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
@@ -39,7 +39,7 @@ export default function OverviewTab({
         }}
       >
         {/* Verified Revenue */}
-        <div
+        <div className="vibe-kpi-card"
           style={{
             background: STAGEWAY_THEME.surface,
             border: `1px solid ${STAGEWAY_THEME.border}`,
@@ -60,7 +60,7 @@ export default function OverviewTab({
         </div>
 
         {/* Confirmed Orders */}
-        <div
+        <div className="vibe-kpi-card"
           style={{
             background: STAGEWAY_THEME.surface,
             border: `1px solid ${STAGEWAY_THEME.border}`,
@@ -81,7 +81,7 @@ export default function OverviewTab({
         </div>
 
         {/* Admission Rate */}
-        <div
+        <div className="vibe-kpi-card"
           style={{
             background: STAGEWAY_THEME.surface,
             border: `1px solid ${STAGEWAY_THEME.border}`,
@@ -107,7 +107,7 @@ export default function OverviewTab({
         </div>
 
         {/* Active Productions */}
-        <div
+        <div className="vibe-kpi-card"
           style={{
             background: STAGEWAY_THEME.surface,
             border: `1px solid ${STAGEWAY_THEME.border}`,
@@ -186,7 +186,7 @@ export default function OverviewTab({
 
       {/* PRODUCTIONS SNAPSHOT */}
       {events.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="vibe-production-deck" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: STAGEWAY_THEME.textPrimary, margin: 0 }}>
               Active Productions
@@ -211,7 +211,7 @@ export default function OverviewTab({
             </button>
           </div>
 
-          <div
+          <div className="vibe-production-grid"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
@@ -228,7 +228,7 @@ export default function OverviewTab({
               const isReview = event.status === 'pending_review'
 
               return (
-                <div
+                <div className="vibe-production-card"
                   key={event.eventId}
                   style={{
                     background: STAGEWAY_THEME.surface,

@@ -38,6 +38,7 @@ import MasterCompaniesTable from './pages/MasterCompaniesTable'
 import MasterSystemSettings from './pages/MasterSystemSettings'
 import OrganisersPanel from './pages/OrganisersPanel'
 import DashboardSaleVisibility from './pages/DashboardSaleVisibility'
+import PortalExperienceHeader from '../components/PortalExperienceHeader'
 
 type Page =
   | 'dashboard'
@@ -802,7 +803,21 @@ export default function App({ isPresentation = false, isManager = false }: AppPr
       </header>
 
       {/* Main Page Content */}
-      <main className="content fade-in-up"><PageErrorBoundary>{renderPage(page)}</PageErrorBoundary></main>
+      <main className="content fade-in-up">
+        <PortalExperienceHeader
+          kind="admin"
+          eyebrow={`MASTER CONTROL / ${currentPageObj?.label || 'Dashboard'}`}
+          title={currentPageObj?.label || 'Ticket network, live.'}
+          description="A command layer for the same event journey your audience sees—from discovery and checkout through admission, settlement and support."
+          actionLabel="Issue a ticket"
+          onAction={() => setShowManualModal(true)}
+          primaryMetric={String(ticketedSales.length).padStart(2, '0')}
+          primaryMetricLabel="ticketed orders in network"
+          secondaryMetric={testMode ? 'TEST' : 'LIVE'}
+          secondaryMetricLabel="payment environment"
+        />
+        <PageErrorBoundary>{renderPage(page)}</PageErrorBoundary>
+      </main>
 
       {/* Manual Ticket Modal */}
       {showManualModal && (
