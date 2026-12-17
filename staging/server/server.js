@@ -2187,7 +2187,8 @@ app.post('/api/verify-payment', checkoutRateLimit, async (req, res) => {
         if (accepted.kind === 'processing') return res.status(202).json({ success: false, pending: true, paymentStatus: 'processing', message: 'Payment is being processed. Retry this status check shortly.' });
         sale = accepted.sale || sale;
         if (accepted.kind === 'already_paid' && sale.ticketId) {
-            return res.json({ success: true, ticketId: sale.ticketId, downloadUrl: `${BASE_URL}/api/ticket/${sale.ticketId}/download`, emailSent: sale.emailStatus === 'sent', event: sale.event, name: sale.name, email: sale.email, quantity: sale.quantity, amount: sale.amount, generatedAt: sale.generatedAt || sale.paidAt, alreadyProcessed: true });
+            const booking = customerBookingSummary(sale, sale.email);
+            return res.json({ success: true, ticketId: sale.ticketId, downloadUrl: `${BASE_URL}/api/ticket/${sale.ticketId}/download`, emailSent: sale.emailStatus === 'sent', event: sale.event, name: sale.name, email: sale.email, quantity: sale.quantity, amount: sale.amount, generatedAt: sale.generatedAt || sale.paidAt, alreadyProcessed: true, ticketAccessToken: booking.ticketAccessToken, ticketViewToken: booking.ticketViewToken, ticketResendToken: booking.ticketResendToken });
         }
 
         const ticket = await ensureTicketGenerated(sale);
@@ -2252,7 +2253,13 @@ app.post('/api/verify-payment', checkoutRateLimit, async (req, res) => {
             quantity: sale.quantity,
             amount: sale.amount,
             generatedAt,
-            details: null
+            details: null,
+            // These short-lived, scoped tokens let the purchaser view or download the
+            // ticket immediately. They contain no ticket data and are also used by
+            // the email-recovery flow.
+            ticketAccessToken: issueCustomerTicketToken({ ticketId, email: sale.email, secret: process.env.BOOKING_OTP_SECRET, purpose: 'customer_ticket_pdf' }),
+            ticketViewToken: issueCustomerTicketToken({ ticketId, email: sale.email, secret: process.env.BOOKING_OTP_SECRET, purpose: 'customer_ticket_view' }),
+            ticketResendToken: issueCustomerTicketToken({ ticketId, email: sale.email, secret: process.env.BOOKING_OTP_SECRET, purpose: 'customer_ticket_resend' })
         });
     } catch (err) {
         console.error('[verify-payment] Error:', err.message);
