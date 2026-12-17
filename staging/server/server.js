@@ -1657,6 +1657,8 @@ app.use('/assets', express.static(path.join(_distDir, 'assets')));
 
 app.get('/tickets', (req, res) => res.sendFile(distIndexHtml));
 app.get('/tickets/:splat', (req, res) => res.sendFile(distIndexHtml));
+app.get('/events', (req, res) => res.sendFile(distIndexHtml));
+app.get('/events/:splat', (req, res) => res.sendFile(distIndexHtml));
 
 // Partner portal
 app.get('/pr', (req, res) => res.sendFile(distIndexHtml));
