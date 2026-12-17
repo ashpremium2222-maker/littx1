@@ -220,5 +220,40 @@
   .vibe-admin .tb-cta { min-width: 0; padding-inline: 11px; }
 }
 
+/* Master overview: data-dense but never horizontally clipped. */
+.master-overview-split { align-items: start; }
+.master-event-card .card-head input { min-width: 0; width: min(100%, 280px); }
+.master-event-card .table-scroll { max-width: 100%; }
+.master-event-card .table { min-width: 690px; }
+.master-event-card .table th,
+.master-event-card .table td { white-space: nowrap; }
+.master-event-card .table th:first-child,
+.master-event-card .table td:first-child { min-width: 180px; white-space: normal; }
+.master-status { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-soft); font: 700 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.master-activity-card { padding: 22px !important; }
+.master-activity-card h3 { margin: 0; font-size: 19px; letter-spacing: -.035em; }
+.master-alert-row { display: flex; align-items: baseline; gap: 9px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.master-alert-row strong { color: var(--vibe-paper); font-size: 24px; letter-spacing: -.06em; }
+.master-alert-row span { color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
+.master-activity-row { padding: 13px 0; border-bottom: 1px solid var(--line); }
+.master-activity-row strong { display: block; color: var(--ink); font-size: 13px; line-height: 1.3; }
+.master-activity-row .muted-sm { margin-top: 5px; font-size: 11px; overflow-wrap: anywhere; }
+
+@media (max-width: 1280px) {
+  .master-overview-split { grid-template-columns: minmax(0, 1fr) !important; }
+  .master-event-card .table { min-width: 0; }
+  .master-col-qr,
+  .master-col-online,
+  .master-col-pending { display: none; }
+}
+
+@media (max-width: 760px) {
+  .master-activity-card { padding: 16px !important; }
+  .master-event-card .card-head { padding-inline: 16px !important; }
+  .master-event-card .card-head input { width: 100%; }
+  .master-event-card .table th,
+  .master-event-card .table td { padding: 12px 10px; font-size: 11px; }
+}
+
 @media (max-width: 1180px) { .vibe-admin .rail { width: var(--rail-w); }.vibe-admin .topbar { left: var(--rail-w); }.vibe-admin .content { margin-left: var(--rail-w); }.vibe-admin .rail-brand > div:nth-child(2), .vibe-admin .rail-tabs, .vibe-admin .rail-link span, .vibe-admin .rail-promo div { display: none; }.vibe-admin .rail { padding-left: 10px; padding-right: 10px; }.vibe-admin .rail-link { justify-content: center; }.vibe-admin .rail-promo { justify-content: center; }.vibe-organizer .vibe-sidebar { width: 230px !important; } }
 @media (max-width: 760px) { .vibe-admin .content { padding: 16px; padding-top: 88px; }.vibe-admin .topbar { height: 68px; padding: 0 16px; }.vibe-pr > header { height: auto !important; padding: 13px 16px !important; }.vibe-pr-dashboard { padding: 18px 16px !important; }.vibe-pr-welcome { padding: 22px !important; }.vibe-pr-welcome > div:first-child { max-width: 100%; }.vibe-pr-welcome::after { display: none; }.vibe-organizer .vibe-sidebar { width: 100% !important; }.vibe-production-grid { grid-template-columns: 1fr !important; } }

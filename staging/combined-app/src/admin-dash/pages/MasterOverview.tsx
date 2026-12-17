@@ -31,6 +31,16 @@ function currencyTotals(total: number | null | undefined, currency: string | nul
   return Object.entries(byCurrency || {}).map(([code, amount]) => `${code} ${Number(amount).toLocaleString()}`).join(' · ') || '—'
 }
 
+function activityLabel(value: string) {
+  return String(value || 'Platform activity').toLowerCase().split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+}
+
+function activityMeta(item: any) {
+  const actor = item.actor || 'System'
+  const timestamp = item.timestamp ? new Date(item.timestamp).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Time unavailable'
+  return `${actor} · ${timestamp}`
+}
+
 export default function MasterOverview() {
   const [companies, setCompanies] = useState<CompanySummary[]>([])
   const [sales, setSales] = useState<any[]>([])
@@ -258,7 +268,7 @@ export default function MasterOverview() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div className="master-overview" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {overviewError && <div role="alert" className="card" style={{ color: 'var(--red)' }}>{overviewError} <button className="btn-secondary" onClick={fetchData}>Retry</button></div>}
 
       {/* Verified platform overview */}
@@ -308,19 +318,19 @@ export default function MasterOverview() {
         </tbody></table></div> : <p className="muted-sm">{reconciliation ? 'No findings in the current event scope.' : 'Reconciliation report unavailable.'}</p>}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: 20 }}>
-        <div className="card table-card">
+      <div className="master-overview-split" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: 20 }}>
+        <div className="card table-card master-event-card">
           <div className="card-head" style={{ padding: '18px 18px 0', display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <div><h3>Event activity</h3><div className="muted-sm">Order, QR and admission counts by event</div></div>
             <input aria-label="Search events" placeholder="Search event or organizer" value={eventSearch} onChange={event => { setEventSearch(event.target.value); setEventPage(1) }} />
           </div>
           <div className="table-scroll"><table className="table">
-            <thead><tr><th>Event</th><th>Status</th><th>Orders</th><th>QRs</th><th>Admissions</th><th>Online / Offline</th><th>Pending</th></tr></thead>
+            <thead><tr><th>Event</th><th>Status</th><th>Orders</th><th className="master-col-qr">QRs</th><th>Admissions</th><th className="master-col-online">Online / Offline</th><th className="master-col-pending">Pending</th></tr></thead>
             <tbody>
               {pageEvents.map((event: any) => <tr key={event.eventId || event.name}>
                 <td><strong>{event.name}</strong><div className="muted-sm">{event.companyId || 'Organizer not set'}</div></td>
-                <td>{event.status}</td><td>{event.orders}</td><td>{event.ticketsIssued}</td><td>{event.admissions}</td>
-                <td>{event.online.admissions} / {event.offline.admissions}</td><td>{event.pendingOrders}</td>
+                <td><span className="master-status">{String(event.status || 'draft').replace('_', ' ')}</span></td><td>{event.orders}</td><td className="master-col-qr">{event.ticketsIssued}</td><td>{event.admissions}</td>
+                <td className="master-col-online">{event.online.admissions} / {event.offline.admissions}</td><td className="master-col-pending">{event.pendingOrders}</td>
               </tr>)}
               {!pageEvents.length && <tr><td colSpan={7} className="muted-sm">{overview ? 'No events match this search.' : 'Event metrics unavailable.'}</td></tr>}
             </tbody>
@@ -332,11 +342,11 @@ export default function MasterOverview() {
           </div>
         </div>
 
-        <div className="card">
+        <div className="card master-activity-card">
           <h3>Action queue</h3>
-          {overview?.alerts?.length ? overview.alerts.map((alert: any) => <div key={alert.type} style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}><strong>{alert.count}</strong> {alert.label}</div>) : <p className="muted-sm">No pending admin actions.</p>}
+          {overview?.alerts?.length ? overview.alerts.map((alert: any) => <div className="master-alert-row" key={alert.type}><strong>{alert.count}</strong><span>{alert.label}</span></div>) : <p className="muted-sm">No pending admin actions.</p>}
           <h3 style={{ marginTop: 22 }}>Recent platform activity</h3>
-          {overview?.recentActivity?.length ? overview.recentActivity.slice(0, 8).map((item: any, index: number) => <div key={`${item.timestamp}-${index}`} style={{ padding: '9px 0', borderBottom: '1px solid var(--line)' }}><strong>{item.action}</strong><div className="muted-sm">{item.actor} · {item.entity || 'Platform'} · {item.timestamp ? new Date(item.timestamp).toLocaleString() : 'time unavailable'}</div></div>) : <p className="muted-sm">No recorded administrative activity.</p>}
+          {overview?.recentActivity?.length ? overview.recentActivity.slice(0, 8).map((item: any, index: number) => <div className="master-activity-row" key={`${item.timestamp}-${index}`}><strong>{activityLabel(item.action)}</strong><div className="muted-sm">{activityMeta(item)}</div></div>) : <p className="muted-sm">No recorded administrative activity.</p>}
         </div>
       </div>
 
