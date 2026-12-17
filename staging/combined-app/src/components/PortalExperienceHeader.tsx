@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import './EventMarketplace.css'
 
 type PortalKind = 'organizer' | 'admin' | 'pr'
 
@@ -40,16 +41,16 @@ export default function PortalExperienceHeader({
   const copy = portalCopy[kind]
 
   return (
-    <section className={`vibe-experience vibe-experience--${kind}`}>
+    <section className={`vibe-experience vibe-experience--${kind} pv-glass`}>
       <div className="vibe-experience-copy">
-        <div className="vibe-experience-kicker"><span className="vibe-live-dot" />{eyebrow}</div>
+        <div className="vibe-experience-kicker pv-eyebrow"><i className="vibe-live-dot" />{eyebrow}</div>
         <h2>{title}</h2>
         <p>{description}</p>
         <div className="vibe-experience-actions">
-          <button type="button" className="vibe-experience-action" onClick={onAction}>{actionLabel}<span aria-hidden="true">↗</span></button>
+          <button type="button" className="vibe-experience-action pv-button" onClick={onAction}>{actionLabel}<span aria-hidden="true">↗</span></button>
           {trailing}
         </div>
-        <div className="vibe-experience-ticker" aria-label="Live ticketing status">
+        <div className="vibe-experience-ticker pv-tags" aria-label="Live ticketing status">
           <span>{copy.route}</span><span aria-hidden="true">✦</span><span>LIVE EVENT INFRASTRUCTURE</span><span aria-hidden="true">✦</span><span>{copy.route}</span>
         </div>
       </div>
