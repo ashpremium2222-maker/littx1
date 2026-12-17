@@ -66,6 +66,9 @@ function MainAppShell() {
   }
 
   if (path === '/events' || path.startsWith('/events/')) return <EventMarketplace />
+  // The public home is the ticket-buying experience. Legacy links to "/" should
+  // never send a customer into the internal access gate.
+  if (path === '/') return <EventMarketplace />
   if (path === '/bookings') return <CustomerBookingHistory />
   if (path === '/organizer/apply') return <OrganizerApplicationFlow />
   if (path === '/organizer/activate') return <OrganizerActivationFlow />
