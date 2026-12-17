@@ -548,8 +548,9 @@ export default function App({ isPresentation = false, isManager = false }: AppPr
     }
   }
 
+  const ticketedSales = sales.filter((s: any) => !isApprovalOnlySale(s))
+
   function renderPage(page: Page) {
-    const ticketedSales = sales.filter((s: any) => !isApprovalOnlySale(s))
     const ticketedAllSales = allSales.filter((s: any) => !isApprovalOnlySale(s))
     switch (page) {
       case 'master-overview':
