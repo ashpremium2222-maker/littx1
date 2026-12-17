@@ -48,7 +48,7 @@
 
 .vibe-portal::before { background: var(--vibe-paper) !important; width: 28vw !important; height: 1px !important; inset: 0 auto auto -30vw !important; opacity: .72 !important; z-index: 1 !important; animation: vibe-sweep 11s cubic-bezier(.4, 0, .2, 1) infinite !important; }
 .vibe-portal::after { content: ''; position: fixed; pointer-events: none; z-index: 0; right: 2.5vw; bottom: 2.5vw; width: 8px; height: 8px; border: 1px solid var(--vibe-cyan); box-shadow: -16px 0 0 -1px var(--vibe-cyan), -32px 0 0 -1px var(--vibe-cyan); opacity: .6; animation: vibe-pulse 2s ease-in-out infinite; }
-.vibe-portal > * { position: relative; z-index: 2; }
+.vibe-portal > * { z-index: 2; }
 
 .vibe-experience { position: relative; display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(300px, .76fr); gap: clamp(20px, 4vw, 56px); min-height: 336px; margin: 0 0 30px; padding: clamp(28px, 4vw, 52px); overflow: hidden; border: 1px solid var(--vibe-line); border-radius: 26px; background: #111117; box-shadow: 0 24px 70px rgba(0,0,0,.28); animation: vibe-rise .66s cubic-bezier(.2,.85,.2,1) both; }
 .vibe-experience::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--vibe-paper); transform-origin: left; animation: vibe-rule 1.1s cubic-bezier(.2,.85,.2,1) both .18s; }
