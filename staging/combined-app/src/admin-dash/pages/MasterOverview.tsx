@@ -41,6 +41,14 @@ function activityMeta(item: any) {
   return `${actor} · ${timestamp}`
 }
 
+function accessScopeLabel(value: string) {
+  return value === 'explicit_event_assignments' ? 'Event-specific access' : 'Company-wide access'
+}
+
+function companyLabel(company: CompanySummary) {
+  return /^company\s+[\w-]+$/i.test(company.name || '') ? 'Organizer company' : company.name
+}
+
 export default function MasterOverview() {
   const [companies, setCompanies] = useState<CompanySummary[]>([])
   const [sales, setSales] = useState<any[]>([])
@@ -395,26 +403,22 @@ export default function MasterOverview() {
             {overview && !overview.accounts?.users?.length && <tr><td colSpan={5} className="muted-sm">No managed organizer, seller or PR accounts.</td></tr>}
           </tbody>
         </table></div>
-        <section style={{ padding: 16, borderTop: '1px solid var(--line)' }}>
-          <h3>Seller / PR event-access migration</h3>
-          <p className="muted-sm">Report-only until you save a per-account list. Legacy company-wide access is unchanged unless you explicitly save an assignment set. Select each account and review its current effective events first.</p>
-          <div className="table-scroll"><table className="table"><thead><tr><th>Role / identity</th><th>Company</th><th>Current scope</th><th>Effective event count</th></tr></thead><tbody>
-            {partnerAccessReport.map(item => <tr key={`${item.role}:${item.principalId}`}><td>{item.role} · {item.principalId}</td><td>{item.companyId || '—'}</td><td>{item.assignmentMode}</td><td>{item.effectiveEventIds.length}</td></tr>)}
-            {!partnerAccessReport.length && <tr><td colSpan={4}>No seller or PR identities found.</td></tr>}
-          </tbody></table></div>
-          <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+        <details className="master-access-disclosure">
+          <summary><span>Seller & PR event access</span><small>{partnerAccessReport.length} identities</small></summary>
+          <div className="master-access-body">
+            <p className="muted-sm">Choose an identity to grant event-specific access. Company-wide access remains unchanged until you save a new event list.</p>
             <select aria-label="Partner identity for explicit event migration" value={selectedPartnerKey} onChange={event => { const key = event.target.value; setSelectedPartnerKey(key); const item = partnerAccessReport.find(account => `${account.role}:${account.principalId}` === key); setPartnerEventIds(item?.assignmentMode === 'explicit_event_assignments' ? item.explicitEventIds : []) }}>
-              <option value="">Choose a seller or PR identity</option>{partnerAccessReport.map(item => <option key={`${item.role}:${item.principalId}`} value={`${item.role}:${item.principalId}`}>{item.role} · {item.principalId} · {item.assignmentMode}</option>)}
+              <option value="">Choose a seller or PR identity</option>{partnerAccessReport.map(item => <option key={`${item.role}:${item.principalId}`} value={`${item.role}:${item.principalId}`}>{item.role} · {item.principalId} · {accessScopeLabel(item.assignmentMode)}</option>)}
             </select>
             {selectedPartner && <>
-              <div className="muted-sm">{selectedPartner.assignmentMode === 'legacy_company_wide' ? `Legacy access currently covers ${selectedPartner.effectiveEventIds.length} company events. None are preselected; choose the exact permitted events before saving.` : 'The checked events are the current explicit assignments.'}</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 8 }}>
-                {(overview?.byEvent || []).filter((event: any) => event.companyId === selectedPartner.companyId).map((event: any) => <label key={event.eventId} style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={partnerEventIds.includes(event.eventId)} onChange={change => setPartnerEventIds(current => change.target.checked ? [...new Set([...current, event.eventId])] : current.filter(id => id !== event.eventId))} />{event.name} · {event.status}</label>)}
+              <div className="muted-sm">{selectedPartner.assignmentMode === 'legacy_company_wide' ? `Company-wide access currently covers ${selectedPartner.effectiveEventIds.length} events. Choose the exact events to change it.` : 'The checked events are this identity’s current event assignments.'}</div>
+              <div className="master-access-events">
+                {(overview?.byEvent || []).filter((event: any) => event.companyId === selectedPartner.companyId).map((event: any) => <label key={event.eventId}><input type="checkbox" checked={partnerEventIds.includes(event.eventId)} onChange={change => setPartnerEventIds(current => change.target.checked ? [...new Set([...current, event.eventId])] : current.filter(id => id !== event.eventId))} />{event.name}<small>{String(event.status || 'draft').replace('_', ' ')}</small></label>)}
               </div>
-              <button className="btn-primary" disabled={partnerAssignmentBusy} onClick={() => void savePartnerEventAssignments()}>{partnerAssignmentBusy ? 'Saving…' : 'Save explicit event assignments'}</button>
+              <button className="btn-primary" disabled={partnerAssignmentBusy} onClick={() => void savePartnerEventAssignments()}>{partnerAssignmentBusy ? 'Saving…' : 'Save event access'}</button>
             </>}
           </div>
-        </section>
+        </details>
       </div>
 
       {/* Companies Leaderboard */}
@@ -445,8 +449,7 @@ export default function MasterOverview() {
                     style={{ cursor: 'pointer' }}
                   >
                     <td style={{ fontWeight: 700, color: 'var(--ink)' }}>
-                      <div>{c.name}</div>
-                      <div style={{ fontSize: '10px', color: 'var(--ink-faint)', fontFamily: 'monospace' }}>ID: {c.companyId}</div>
+                      <div>{companyLabel(c)}</div>
                     </td>
                     <td>
                       <span
