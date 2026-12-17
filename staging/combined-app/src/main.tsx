@@ -4,6 +4,7 @@ import App from './App'
 import './index.css'
 import './portal-vibe.css'
 import './portal-vibe-premium.css'
+import './portal-vibe-luxury.css'
 import { installSessionFetch } from './lib/session-client'
 
 installSessionFetch()
