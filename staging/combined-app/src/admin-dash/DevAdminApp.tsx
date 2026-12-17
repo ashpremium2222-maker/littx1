@@ -636,7 +636,7 @@ export default function App({ isPresentation = false, isManager = false }: AppPr
   const currentPageObj = navItems.find((n) => n.id === page)
 
   return (
-    <div className={`app-canvas ${dark ? '' : 'theme-light'}`} data-theme={dark ? 'dark' : 'light'}>
+    <div className={`app-canvas vibe-portal vibe-admin ${dark ? '' : 'theme-light'}`} data-theme={dark ? 'dark' : 'light'}>
       {/* Sidebar Rail */}
       <aside className="rail">
         <div className="rail-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px 18px', borderBottom: '1px solid var(--line)', marginBottom: 14 }}>

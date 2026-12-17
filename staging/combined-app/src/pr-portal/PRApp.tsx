@@ -102,7 +102,7 @@ function LoginPage({ onLogin, themeMode, toggleTheme }: { onLogin: (user: PRUser
   }
 
   return (
-    <div style={{
+    <div className="vibe-portal vibe-pr vibe-pr-login" style={{
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
@@ -133,7 +133,7 @@ function LoginPage({ onLogin, themeMode, toggleTheme }: { onLogin: (user: PRUser
         </button>
       </div>
 
-      <div style={{
+      <div className="vibe-login-card" style={{
         width: '100%',
         maxWidth: 420,
         background: STAGEWAY_THEME.surface,
@@ -486,7 +486,7 @@ function SellTicketModal({
   }
 
   return (
-    <div style={{
+    <div className="vibe-portal vibe-pr" style={{
       position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
       background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)',
       zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20

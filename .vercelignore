@@ -7,12 +7,20 @@ staging/combined-app/node_modules/
 # Vercel build configured in vercel.json.
 extracted_littx/
 seller-native-android/
+scanner-native-android/
+shadowbyash-native-android/
+staging/combined-app/android/
+staging/server/tickets/
+staging/server/test/
+staging/server/.env
 **/build/
 **/.gradle/
 **/.idea/
 **/local.properties
 stitch_blue_liquid_glass_event_ui/
-scui.zip
+shadowbyash-android/
+staging/combined-app/dist/
+*.zip
 scratch_app.tsx
 scratch_app2.tsx
 ChatGPT Image Aug 14, 2026, 03_22_52 PM.png

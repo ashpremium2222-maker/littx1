@@ -367,6 +367,7 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
   if (loading) {
     return (
       <div
+        className="vibe-portal vibe-organizer vibe-organizer-loading"
         style={{
           minHeight: '100vh',
           background: STAGEWAY_THEME.light,
@@ -399,6 +400,7 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
 
   return (
     <div
+      className="vibe-portal vibe-organizer"
       data-theme={themeMode}
       style={{
         display: 'flex',
@@ -410,6 +412,7 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
     >
       {/* ── SIDEBAR ── */}
       <aside
+        className="vibe-sidebar"
         style={{
           width: 240,
           background: STAGEWAY_THEME.sidebarBg,
@@ -593,6 +596,7 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         {/* TOP STATUS BAR */}
         <header
+          className="vibe-topbar"
           style={{
             height: 60,
             borderBottom: `1px solid ${STAGEWAY_THEME.border}`,
@@ -730,7 +734,7 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
         )}
 
         {/* TAB BODY */}
-        <main style={{ padding: '24px clamp(16px, 3vw, 36px)', flex: 1, minHeight: 0, background: STAGEWAY_THEME.light }}>
+        <main className="vibe-main" style={{ padding: '24px clamp(16px, 3vw, 36px)', flex: 1, minHeight: 0, background: STAGEWAY_THEME.light }}>
           {activeTab === 'overview' && (
             <OverviewTab
               events={events}

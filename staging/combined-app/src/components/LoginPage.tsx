@@ -103,6 +103,7 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
 
   return (
     <div
+      className="vibe-portal vibe-login"
       style={{
         minHeight: '100vh',
         display: 'flex',
@@ -117,6 +118,7 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
     >
       {/* Background ambient emerald glow */}
       <div
+        className="vibe-login-card"
         style={{
           position: 'absolute',
           top: '20%',
