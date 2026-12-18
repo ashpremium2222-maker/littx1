@@ -688,11 +688,9 @@ const SellerDevice = mongoose.model('SellerDevice', SellerDeviceSchema);
 async function seedDefaultUsers() {
     try {
         const configuredUsers = [
-            { userId: 'superadmin@stageway.in', secret: process.env.MASTER_PASS || 'Stageway@2026!', displayName: 'Stageway Super Admin', role: 'master_admin', companyId: 'all' },
-            { userId: 'organizer@stageway.in', secret: process.env.ORGANIZER_PASS || 'Organizer@2026!', displayName: 'Blue Nile Productions', role: 'organizer', companyId: 'stageway' },
-            { userId: 'partner1', secret: process.env.PR1_PASS || 'partner1234', displayName: 'Partner One', role: 'pr', companyId: 'stageway' },
-            { userId: 'testpr', secret: 'testpr1234', displayName: 'Test PR Partner', role: 'pr', companyId: 'stageway' },
-            { userId: 'test1', secret: 'test1234', displayName: 'Test Partner 1', role: 'pr', companyId: 'stageway' }
+            { userId: 'superadmin@stageway.in', secret: process.env.MASTER_PASS, displayName: 'Stageway Super Admin', role: 'master_admin', companyId: 'all' },
+            { userId: 'organizer@stageway.in', secret: process.env.ORGANIZER_PASS, displayName: 'Blue Nile Productions', role: 'organizer', companyId: 'stageway' },
+            { userId: 'partner1', secret: process.env.PR1_PASS, displayName: 'Partner One', role: 'pr', companyId: 'stageway' }
         ];
 
         for (const item of configuredUsers) {
@@ -701,7 +699,7 @@ async function seedDefaultUsers() {
             const digest = crypto.scryptSync(item.secret, salt, 64).toString('hex');
             const userObj = {
                 userId: item.userId.toLowerCase(),
-                password: item.secret,
+                password: '__hashed__',
                 passwordHash: `scrypt:${salt}:${digest}`,
                 displayName: item.displayName,
                 role: item.role,

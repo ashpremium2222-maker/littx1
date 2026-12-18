@@ -91,16 +91,6 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
     }
   }
 
-  const fillMasterAdminCredentials = () => {
-    setUsername('superadmin@stageway.in')
-    setPassword('Stageway@2026!')
-  }
-
-  const fillOrganizerCredentials = () => {
-    setUsername('organizer@stageway.in')
-    setPassword('Organizer@2026!')
-  }
-
   return (
     <div
       className="vibe-portal vibe-login"
@@ -271,46 +261,8 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
         </form>
 
         <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid #222630', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
-          {isMasterAdmin && (
-            <button
-              type="button"
-              onClick={fillMasterAdminCredentials}
-              style={{
-                background: 'rgba(16, 185, 129, 0.08)',
-                border: '1px solid rgba(16, 185, 129, 0.25)',
-                color: '#10B981',
-                borderRadius: 8,
-                padding: '7px 14px',
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.2s'
-              }}
-            >
-              Fill Master Admin Credentials
-            </button>
-          )}
-
           {isOrganizer && (
             <>
-              <button
-                type="button"
-                onClick={fillOrganizerCredentials}
-                style={{
-                  background: 'rgba(16, 185, 129, 0.08)',
-                  border: '1px solid rgba(16, 185, 129, 0.25)',
-                  color: '#10B981',
-                  borderRadius: 8,
-                  padding: '7px 14px',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s'
-                }}
-              >
-                Fill Test Organizer Credentials
-              </button>
-
               <div style={{ fontSize: 12, color: '#6B7280', display: 'flex', gap: 8 }}>
                 <a href="/organizer/apply" style={{ color: '#9CA3AF', textDecoration: 'none' }}>
                   Apply as organizer

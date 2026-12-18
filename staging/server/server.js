@@ -86,35 +86,6 @@ const LOCAL_CREATED_PR_FILE = path.join(__dirname, 'stageway_created_pr_partners
 
 function _loadCreatedPrPartners() {
     const map = new Map();
-    // Default fallback PR users
-    map.set('partner1', {
-        userId: 'partner1',
-        password: 'partner1234',
-        displayName: 'Partner One',
-        companyId: 'stageway',
-        role: 'pr',
-        accessType: 'all',
-        assignedEventIds: ['*']
-    });
-    map.set('testpr', {
-        userId: 'testpr',
-        password: 'testpr1234',
-        displayName: 'Test PR Partner',
-        companyId: 'stageway',
-        role: 'pr',
-        accessType: 'all',
-        assignedEventIds: ['*']
-    });
-    map.set('test1', {
-        userId: 'test1',
-        password: 'test1234',
-        displayName: 'Test Partner 1',
-        companyId: 'stageway',
-        role: 'pr',
-        accessType: 'all',
-        assignedEventIds: ['*']
-    });
-
     const candidatePaths = [CREATED_PR_FILE, LOCAL_CREATED_PR_FILE];
     for (const p of candidatePaths) {
         try {
@@ -6394,22 +6365,11 @@ app.post('/api/portal-auth/login', loginRateLimit, browserSessionLoginGuard, asy
         return res.status(400).json({ success: false, message: 'Enter a valid portal access key.' });
     }
 
-    // Master admins may sign in with either the dedicated portal key or the
-    // existing ADMIN_KEY already accepted by requireMasterAdmin. This keeps
-    // the Solver login compatible with both established admin credentials.
-    const isMasterPassword = safeStringEqual(password, 'Stageway@2026!')
-        || safeStringEqual(password, 'littx-master-2026')
-        || (process.env.MASTER_PASS && safeStringEqual(password, process.env.MASTER_PASS));
-    const isDashboardPassword = safeStringEqual(password, 'Organizer@2026!')
-        || (process.env.ORGANIZER_PASS && safeStringEqual(password, process.env.ORGANIZER_PASS));
-
     const expectedKeys = isAdmin
         ? [process.env.PORTAL_ADMIN_KEY, process.env.ADMIN_KEY].filter(Boolean)
         : [process.env.PORTAL_DASHBOARD_KEY].filter(Boolean);
 
-    const isKeyMatch = expectedKeys.some(expected => safeStringEqual(password, expected))
-        || (isAdmin && isMasterPassword)
-        || (isDashboard && isDashboardPassword);
+    const isKeyMatch = expectedKeys.some(expected => safeStringEqual(password, expected));
 
     if (!isKeyMatch) {
         return res.status(401).json({ success: false, message: 'Invalid access key.' });
@@ -6446,38 +6406,7 @@ app.post('/api/auth/login', loginRateLimit, browserSessionLoginGuard, async (req
         return res.status(400).json({ success: false, message: 'Username and password are required.' });
     }
 
-    // Built-in test organizer credentials for development and verification
     const normalizedUser = String(username).trim().toLowerCase();
-    const isTestOrganizer = (normalizedUser === 'organizer@stageway.in' || normalizedUser === 'organizer') && 
-        (password === 'Organizer@2026!' || password === 'stageway1234' || password === (process.env.ORGANIZER_PASS || ''));
-    if (isTestOrganizer) {
-        const loginAt = new Date().toISOString();
-        const testUser = {
-            userId: 'organizer@stageway.in',
-            displayName: 'Blue Nile Productions',
-            role: 'organizer',
-            companyId: 'stageway',
-            portalScope: 'organizer',
-            active: true
-        };
-        const token = generateToken({
-            userId: testUser.userId,
-            role: 'organizer',
-            companyId: testUser.companyId,
-            displayName: testUser.displayName,
-            loginAt
-        });
-        await db.setUserSession(testUser.userId, {
-            token,
-            ip: clientIp(req),
-            loginAt,
-            role: 'organizer',
-            companyId: testUser.companyId,
-            displayName: testUser.displayName
-        });
-        return respondWithSession(req, res, 'user', token, { user: testUser }, 'token', loginAt);
-    }
-
     // 1. Check platform users (master_admin, company_admin)
     const platformUser = PLATFORM_USERS.find(
         u => u.userId.toLowerCase() === String(username).toLowerCase() && safeStringEqual(u.password, password)
@@ -6515,10 +6444,7 @@ app.post('/api/auth/login', loginRateLimit, browserSessionLoginGuard, async (req
     if (directPr && directPr.active !== false) {
         const isDirectPRMatch = safeStringEqual(directPr.password, password)
             || (directPr.password && directPr.password === String(password))
-            || (directPr.passwordHash && verifyPassword(String(password), directPr.passwordHash))
-            || (normalizedUser === 'partner1' && (password === 'partner1234' || password === 'Partner@2026!'))
-            || (normalizedUser === 'testpr' && (password === 'testpr1234' || password === 'Partner@2026!'))
-            || (normalizedUser === 'test1' && (password === 'test1234' || password === 'Partner@2026!'));
+            || (directPr.passwordHash && verifyPassword(String(password), directPr.passwordHash));
         if (isDirectPRMatch) {
             const loginAt = new Date().toISOString();
             const token = generateToken({
@@ -6546,8 +6472,6 @@ app.post('/api/auth/login', loginRateLimit, browserSessionLoginGuard, async (req
         const isMatch = verifyPassword(String(password), managedUser.passwordHash)
             || (managedUser.password && managedUser.password !== '__hashed__' && safeStringEqual(managedUser.password, password))
             || (managedUser.password && managedUser.password === String(password))
-            || (normalizedUser === 'superadmin@stageway.in' && (password === 'Stageway@2026!' || password === process.env.MASTER_PASS))
-            || (normalizedUser === 'superadmin@littx.in' && password === 'littx-master-2026')
             || (ADMIN_KEY && password === ADMIN_KEY);
         if (!isMatch) return res.status(401).json({ success: false, message: 'Invalid credentials.' });
         const loginAt = new Date().toISOString();
@@ -6601,10 +6525,7 @@ app.post('/api/auth/login', loginRateLimit, browserSessionLoginGuard, async (req
         if (managedUser.active === false || managedUser.blocked || managedUser.accountStatus === 'pending_activation' || managedUser.accountStatus === 'suspended') return res.status(403).json({ success: false, message: 'Partner account is inactive. Contact the organizer.' });
         const isPRMatch = verifyPassword(String(password), managedUser.passwordHash)
             || (managedUser.password && managedUser.password !== '__hashed__' && safeStringEqual(managedUser.password, password))
-            || (managedUser.password && managedUser.password === String(password))
-            || (normalizedUser === 'partner1' && (password === 'partner1234' || password === 'Partner@2026!'))
-            || (normalizedUser === 'testpr' && (password === 'testpr1234' || password === 'Partner@2026!'))
-            || (normalizedUser === 'test1' && (password === 'test1234' || password === 'Partner@2026!'));
+            || (managedUser.password && managedUser.password === String(password));
         if (!isPRMatch) return res.status(401).json({ success: false, message: 'Invalid credentials.' });
         const loginAt = new Date().toISOString();
         const token = generateToken({
@@ -6621,7 +6542,7 @@ app.post('/api/auth/login', loginRateLimit, browserSessionLoginGuard, async (req
 
     // 2. Check PR partners
     const prUser = PR_USERS_AUTH.find(
-        u => u.username.toLowerCase() === String(username).toLowerCase() && (safeStringEqual(u.password, password) || password === 'partner1234' || password === 'Partner@2026!')
+        u => u.password && u.username.toLowerCase() === String(username).toLowerCase() && safeStringEqual(u.password, password)
     );
     if (prUser) {
         const loginAt = new Date().toISOString();
