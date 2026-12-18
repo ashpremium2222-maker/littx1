@@ -5,9 +5,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0A0912">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LITTX — Live Events &amp; Tickets</title>
+<title>Vibora — Concerts &amp; Parties</title>
 <style>
-:root{--void:#0A0912;--void-2:#141026;--void-3:#1B1530;--paper:#F5F2EA;--volt:#D8FF3F;--magenta:#FF2E7E;--cyan:#31E7C8;--st:calc(env(safe-area-inset-top,0px) + 34px);--bt:calc(env(safe-area-inset-bottom,0px) + 14px);
+:root{--void:#0A0912;--void-2:#141026;--void-3:#1B1530;--paper:#F5F2EA;--volt:#D8FF3F;--magenta:#FF2E7E;--cyan:#31E7C8;--st:calc(env(safe-area-inset-top,0px) + 14px);--bt:calc(env(safe-area-inset-bottom,0px) + 14px);
   --ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.3,.5,1);--pink:var(--magenta);--mut:rgba(245,242,234,.55);
   --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;--grad:linear-gradient(135deg,#D8FF3F,#31E7C8);--gm:#FF2E7E}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -16,15 +16,15 @@ body{background:#0A0912;color:#F5F2EA;font-family:"Inter",system-ui,-apple-syste
 button,input{font:inherit;color:inherit;border:0;background:none;outline:0}button{cursor:pointer}
 .mono{font-family:var(--mono)}
 .app{position:relative;width:100%;max-width:430px;height:100dvh;overflow:hidden;overflow:clip;isolation:isolate;
-  background:radial-gradient(105% 34% at 50% -4%,rgba(216,255,63,.2),rgba(216,255,63,.06) 50%,transparent 80%),radial-gradient(90% 30% at 50% 100%,rgba(49,231,200,.14),transparent 80%),#0A0912}
-.app::after{content:none}
+  background:radial-gradient(120% 42% at 50% -2%,rgba(216,255,63,.5),rgba(216,255,63,.14) 50%,transparent 80%),radial-gradient(90% 30% at 50% 100%,rgba(49,231,200,.2),transparent 80%),#0A0912}
+.app::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(rgba(245,242,234,.1) 1px,transparent 1.2px) 0 0/8px 8px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 34%);mask-image:linear-gradient(180deg,#000,transparent 34%)}
+.app::after{content:'';position:absolute;inset:0;z-index:90;pointer-events:none;opacity:.05;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 
 /* stack navigation */
-.view{position:absolute;inset:0;display:flex;flex-direction:column;z-index:1;overflow:clip;background:radial-gradient(105% 34% at 50% -4%,rgba(216,255,63,.2),rgba(216,255,63,.06) 50%,transparent 80%),radial-gradient(90% 30% at 50% 100%,rgba(49,231,200,.14),transparent 80%),#0A0912;transition:transform .42s var(--ease),opacity .28s}
-.view::before{content:none}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;z-index:1;overflow:clip;background:radial-gradient(120% 42% at 50% -2%,rgba(216,255,63,.5),rgba(216,255,63,.14) 50%,transparent 80%),radial-gradient(90% 30% at 50% 100%,rgba(49,231,200,.2),transparent 80%),#0A0912;transition:transform .9s var(--spring),opacity .5s,filter .6s}
+.view::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(rgba(245,242,234,.1) 1px,transparent 1.2px) 0 0/8px 8px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 34%);mask-image:linear-gradient(180deg,#000,transparent 34%)}
 .view.off{transform:translateX(106%);pointer-events:none}
-.view.under{transform:translateX(-18%) scale(.98);opacity:.42;pointer-events:none}
-.view.off *, .view.under *{animation-play-state:paused!important}
+.view.under{transform:translateX(-22%) scale(.95);opacity:.3;filter:blur(4px);pointer-events:none}
 .body{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.body::-webkit-scrollbar{display:none}
 .hd{display:flex;align-items:center;justify-content:space-between;padding:var(--st) 18px 8px;height:calc(var(--st) + 62px);flex:none}
 .hd span{font-size:17px;font-weight:450}
@@ -593,6 +593,22 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .msg-footnote{padding:0 16px 10px;color:rgba(245,242,234,.35);font-size:9px;text-align:center}.msg-open-hint{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;padding:32px;text-align:center;color:var(--mut)}.msg-open-hint .msg-state-icon{width:64px;height:64px;border-radius:22px}.msg-open-hint h3{color:var(--paper);font:600 18px var(--disp);letter-spacing:-.04em}.msg-open-hint p{max-width:300px;font-size:12px;line-height:1.6}
 @media(max-width:767px){.view#messages>.hd{height:calc(var(--st) + 58px)}.msg-shell{display:block;padding:4px 12px calc(104px + var(--bt))}.msg-pane{height:100%;border-radius:23px}.msg-conversation{display:none;height:100%;border-radius:23px}.msg-shell.has-thread .msg-pane{display:none}.msg-shell.has-thread .msg-conversation{display:flex}.msg-mobile-back{display:grid}.msg-convo-actions{gap:5px}.msg-convo-actions button{width:35px;height:35px}.msg-bubble-row{max-width:88%}.msg-thread{padding:16px 12px}}
 @media(min-width:768px){.msg-shell{height:100%;padding-bottom:calc(112px + var(--bt))}.msg-pane,.msg-conversation{min-height:360px}.msg-mobile-back{display:none}}
+/* Supplied Vibora file is the visual source of truth. Live data and checkout
+   code below intentionally inherit this original, phone-first presentation. */
+@media (min-width:768px){
+  .app{max-width:430px!important;width:100%!important;height:100dvh!important;border-radius:0!important}
+  #home .body,.view#detail>.body,.view#search>.body,.view#checkout>.body{width:auto!important;max-width:none!important;margin:0!important}
+  #home .top{padding:var(--st) 18px 0!important}.pill{height:48px!important;padding:0 20px 0 6px!important;font-size:15px!important}
+  h1.big{max-width:none!important;padding:46px 20px 0!important;font-size:clamp(34px,10.4vw,46px)!important;line-height:1.02!important;letter-spacing:-2px!important}
+  .sub{padding:14px 20px 0!important}.cats{padding:26px 20px 0!important}.mas{display:flex!important;gap:14px!important;padding:18px 20px 150px!important}.mas>.col{display:flex!important}
+  .ea{border-radius:30px!important}.ea h3{font-size:18px!important;left:16px!important;right:12px!important;bottom:14px!important}.em{padding:9px 6px 0!important;font-size:11px!important}
+  .dock{bottom:var(--bt)!important;gap:6px!important;padding:7px!important}.dock button{width:56px!important;height:56px!important}
+  .view#detail .hero{margin-top:0!important}.view#detail .hart{height:auto!important}.view#detail .det{padding-inline:18px!important}
+  .view#detail .bbar,.view#seats .bbar,.view#search .bbar,.view#checkout .bbar{left:0!important;width:auto!important;transform:none!important}
+  .view#tickets .tstage,.view#tickets>.hd,.view#tickets>.tmonth,.view#tickets>.tdates{width:auto!important;margin-inline:0!important}
+  .view#search .sbar{width:auto!important;margin-inline:0!important}.view#search .sseg{width:auto!important;margin:14px 18px 4px!important}
+  .view#search .bbar:not(.sb-hide){left:0!important;width:auto!important;transform:none!important}.view#search .bbar.sb-hide{left:0!important;width:auto!important;transform:translateY(120%)!important}
+}
 </style>
 </head>
 <body>
