@@ -1659,6 +1659,8 @@ app.get('/tickets', (req, res) => res.sendFile(distIndexHtml));
 app.get('/tickets/:splat', (req, res) => res.sendFile(distIndexHtml));
 app.get('/events', (req, res) => res.sendFile(distIndexHtml));
 app.get('/events/:splat', (req, res) => res.sendFile(distIndexHtml));
+app.get('/customer', (req, res) => res.sendFile(distIndexHtml));
+app.get('/customer/:splat', (req, res) => res.sendFile(distIndexHtml));
 
 // Partner portal
 app.get('/pr', (req, res) => res.sendFile(distIndexHtml));
@@ -4731,6 +4733,280 @@ app.post('/api/customer/bookings/recovery/verify', bookingRecoveryVerifyRateLimi
         return res.json({ success: true, bookings: bookings.map(sale => customerBookingSummary(sale, email)) });
     } catch (error) {
         return res.status(503).json({ success: false, message: 'Booking history is temporarily unavailable.' });
+    }
+});
+
+// ==================== CUSTOMER ACCOUNT CREATION & OTP AUTH ====================
+function customerOtpSecret() {
+    const envSecret = process.env.BOOKING_OTP_SECRET || '';
+    if (envSecret.length >= 32) return envSecret;
+    const base = process.env.SESSION_SECRET || process.env.SCANNER_SESSION_SECRET || 'stageway-customer-otp-secret';
+    return crypto.createHash('sha256').update(`stageway-customer-otp:${base}`).digest('hex');
+}
+
+function normalizeCustomerPhone(raw) {
+    const cleaned = String(raw || '').replace(/[\s\-().]/g, '').trim();
+    if (!cleaned) return '';
+    if (/^\d{10}$/.test(cleaned)) return `+91${cleaned}`;
+    if (/^\+?\d{10,15}$/.test(cleaned)) return cleaned.startsWith('+') ? cleaned : `+${cleaned}`;
+    return '';
+}
+
+function sanitizeCustomerPayload(customer) {
+    return {
+        userId: `customer:${customer.email}`,
+        email: customer.email,
+        name: customer.name,
+        displayName: customer.name,
+        phone: customer.phone || '',
+        role: 'customer',
+        emailVerified: Boolean(customer.emailVerified),
+        phoneVerified: Boolean(customer.phoneVerified),
+        createdAt: customer.createdAt || null
+    };
+}
+
+app.post('/api/customer/register/request-otp', bookingRecoveryRequestRateLimit, async (req, res) => {
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const phone = normalizeCustomerPhone(req.body?.phone);
+    if (!name || name.length < 2 || name.length > 100) {
+        return res.status(400).json({ success: false, message: 'Enter your full name (2-100 characters).' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+        return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+    if (!phone) {
+        return res.status(400).json({ success: false, message: 'Enter a valid 10-15 digit phone number.' });
+    }
+    try {
+        const [existingByEmail, existingByPhone] = await Promise.all([
+            db.getCustomerByEmail(email),
+            db.getCustomerByPhone(phone)
+        ]);
+        if (existingByEmail || existingByPhone) {
+            return res.status(409).json({ success: false, message: 'An account with this email or phone number already exists. Please sign in.' });
+        }
+        const secret = customerOtpSecret();
+        const challenge = await issueOtp({ subject: `${email}|${phone}`, purpose: 'customer_register', secret, db });
+        if (!challenge.ok) {
+            return res.status(429).json({ success: false, message: 'Too many OTP requests. Please wait a few minutes and try again.' });
+        }
+        const otpIntegrationEnabled = process.env.OTP_INTEGRATION_ENABLED === 'true';
+        if (otpIntegrationEnabled && hasConfiguredEmailDelivery()) {
+            await sendAccountSecurityOtp({ to: email, code: challenge.deliveryCode, challengeId: challenge.challengeId, purpose: 'customer_register' }).catch(() => {});
+        }
+        res.set('Cache-Control', 'no-store');
+        return res.json({
+            success: true,
+            challengeId: challenge.challengeId,
+            expiresAt: challenge.expiresAt,
+            phone,
+            email,
+            otpIntegrationPending: !otpIntegrationEnabled,
+            ...(otpIntegrationEnabled ? {} : { previewOtp: challenge.deliveryCode }),
+            message: otpIntegrationEnabled
+                ? `Verification code sent to ${email} and ${phone}.`
+                : 'OTP generated (OTP SMS/Email integration pending — use the preview code below).'
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: safeErrorMessage(error) });
+    }
+});
+
+app.post('/api/customer/register/verify-otp', bookingRecoveryVerifyRateLimit, async (req, res) => {
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const phone = normalizeCustomerPhone(req.body?.phone);
+    const challengeId = String(req.body?.challengeId || '').trim();
+    const code = String(req.body?.code || '').trim();
+    const password = String(req.body?.password || '');
+
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone || !challengeId || !/^\d{6}$/.test(code)) {
+        return res.status(400).json({ success: false, message: 'Name, email, phone, and a 6-digit OTP are required.' });
+    }
+    if (password && password.length < 6) {
+        return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
+    }
+    try {
+        const secret = customerOtpSecret();
+        const verified = await verifyOtp({ subject: `${email}|${phone}`, purpose: 'customer_register', challengeId, code, secret, db });
+        if (!verified.ok) {
+            return res.status(401).json({ success: false, message: 'Invalid or expired OTP. Please request a new code.' });
+        }
+        const [existingByEmail, existingByPhone] = await Promise.all([
+            db.getCustomerByEmail(email),
+            db.getCustomerByPhone(phone)
+        ]);
+        if (existingByEmail || existingByPhone) {
+            return res.status(409).json({ success: false, message: 'An account with this email or phone already exists. Please sign in.' });
+        }
+        const now = new Date().toISOString();
+        const created = await db.createCustomer({
+            email,
+            phone,
+            name,
+            password: password ? hashPassword(password) : '',
+            emailVerified: true,
+            phoneVerified: true,
+            verifiedAt: now
+        });
+        const customerUser = sanitizeCustomerPayload(created);
+        const loginAt = now;
+        const token = generateToken({
+            userId: customerUser.userId,
+            role: 'customer',
+            companyId: 'stageway',
+            displayName: customerUser.name,
+            email: customerUser.email,
+            loginAt
+        });
+        await db.setUserSession(customerUser.userId, {
+            token,
+            ip: clientIp(req),
+            loginAt,
+            role: 'customer',
+            companyId: 'stageway',
+            displayName: customerUser.name,
+            email: customerUser.email
+        });
+        return respondWithSession(req, res, 'user', token, { user: customerUser, message: 'Account created and verified!' }, 'token', loginAt);
+    } catch (error) {
+        return res.status(500).json({ success: false, message: safeErrorMessage(error) });
+    }
+});
+
+app.post('/api/customer/login/request-otp', bookingRecoveryRequestRateLimit, async (req, res) => {
+    const rawIdentifier = String(req.body?.identifier || req.body?.email || req.body?.phone || '').trim();
+    if (!rawIdentifier) return res.status(400).json({ success: false, message: 'Enter your registered email or phone number.' });
+    try {
+        const isEmail = rawIdentifier.includes('@');
+        const customer = isEmail
+            ? await db.getCustomerByEmail(rawIdentifier.toLowerCase())
+            : await db.getCustomerByPhone(normalizeCustomerPhone(rawIdentifier));
+        if (!customer) {
+            return res.status(404).json({ success: false, message: 'No account found with those details. Please create an account first.' });
+        }
+        const secret = customerOtpSecret();
+        const challenge = await issueOtp({ subject: customer.email, purpose: 'customer_login', secret, db });
+        if (!challenge.ok) {
+            return res.status(429).json({ success: false, message: 'Too many login OTP requests. Please wait and try again.' });
+        }
+        const otpIntegrationEnabled = process.env.OTP_INTEGRATION_ENABLED === 'true';
+        if (otpIntegrationEnabled && hasConfiguredEmailDelivery()) {
+            await sendAccountSecurityOtp({ to: customer.email, code: challenge.deliveryCode, challengeId: challenge.challengeId, purpose: 'customer_login' }).catch(() => {});
+        }
+        res.set('Cache-Control', 'no-store');
+        return res.json({
+            success: true,
+            challengeId: challenge.challengeId,
+            email: customer.email,
+            phone: customer.phone || '',
+            expiresAt: challenge.expiresAt,
+            otpIntegrationPending: !otpIntegrationEnabled,
+            ...(otpIntegrationEnabled ? {} : { previewOtp: challenge.deliveryCode }),
+            message: otpIntegrationEnabled ? 'Login OTP sent.' : 'OTP generated (OTP integration pending — use the preview code below).'
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: safeErrorMessage(error) });
+    }
+});
+
+app.post('/api/customer/login/verify-otp', bookingRecoveryVerifyRateLimit, async (req, res) => {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const challengeId = String(req.body?.challengeId || '').trim();
+    const code = String(req.body?.code || '').trim();
+    if (!email || !challengeId || !/^\d{6}$/.test(code)) {
+        return res.status(400).json({ success: false, message: 'Email, challengeId, and 6-digit OTP are required.' });
+    }
+    try {
+        const verified = await verifyOtp({ subject: email, purpose: 'customer_login', challengeId, code, secret: customerOtpSecret(), db });
+        if (!verified.ok) {
+            return res.status(401).json({ success: false, message: 'Invalid or expired OTP.' });
+        }
+        const customer = await db.getCustomerByEmail(email);
+        if (!customer) return res.status(404).json({ success: false, message: 'Account not found.' });
+        const customerUser = sanitizeCustomerPayload(customer);
+        const loginAt = new Date().toISOString();
+        const token = generateToken({
+            userId: customerUser.userId,
+            role: 'customer',
+            companyId: 'stageway',
+            displayName: customerUser.name,
+            email: customerUser.email,
+            loginAt
+        });
+        await db.setUserSession(customerUser.userId, {
+            token,
+            ip: clientIp(req),
+            loginAt,
+            role: 'customer',
+            companyId: 'stageway',
+            displayName: customerUser.name,
+            email: customerUser.email
+        });
+        return respondWithSession(req, res, 'user', token, { user: customerUser }, 'token', loginAt);
+    } catch (error) {
+        return res.status(500).json({ success: false, message: safeErrorMessage(error) });
+    }
+});
+
+app.post('/api/customer/login', loginRateLimit, async (req, res) => {
+    const identifier = String(req.body?.email || req.body?.identifier || '').trim();
+    const password = String(req.body?.password || '');
+    if (!identifier || !password) return res.status(400).json({ success: false, message: 'Email/phone and password are required.' });
+    try {
+        const customer = identifier.includes('@')
+            ? await db.getCustomerByEmail(identifier.toLowerCase())
+            : await db.getCustomerByPhone(normalizeCustomerPhone(identifier));
+        if (!customer || !customer.password) {
+            return res.status(401).json({ success: false, message: 'Invalid credentials or this account uses OTP sign-in.' });
+        }
+        const isMatch = verifyPassword(password, customer.password) || safeStringEqual(customer.password, password);
+        if (!isMatch) return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+        const customerUser = sanitizeCustomerPayload(customer);
+        const loginAt = new Date().toISOString();
+        const token = generateToken({
+            userId: customerUser.userId,
+            role: 'customer',
+            companyId: 'stageway',
+            displayName: customerUser.name,
+            email: customerUser.email,
+            loginAt
+        });
+        await db.setUserSession(customerUser.userId, {
+            token,
+            ip: clientIp(req),
+            loginAt,
+            role: 'customer',
+            companyId: 'stageway',
+            displayName: customerUser.name,
+            email: customerUser.email
+        });
+        return respondWithSession(req, res, 'user', token, { user: customerUser }, 'token', loginAt);
+    } catch (error) {
+        return res.status(500).json({ success: false, message: safeErrorMessage(error) });
+    }
+});
+
+app.get('/api/customer/me', async (req, res) => {
+    const token = req.headers['x-auth-token'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!token) return res.status(401).json({ success: false, message: 'Authentication required.' });
+    try {
+        let session = await db.getUserSessionByToken(token);
+        if (!session && db.verifySignedSessionToken) session = db.verifySignedSessionToken(token);
+        if (!session || session.role !== 'customer') return res.status(401).json({ success: false, message: 'Session expired or invalid.' });
+        const email = session.email || String(session.userId || '').replace(/^customer:/, '');
+        const customer = await db.getCustomerByEmail(email);
+        if (!customer) return res.status(404).json({ success: false, message: 'Customer not found.' });
+        const bookings = await db.getCustomerBookingsByEmail(customer.email);
+        return res.json({
+            success: true,
+            user: sanitizeCustomerPayload(customer),
+            bookings: bookings.map(sale => customerBookingSummary(sale, customer.email))
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: safeErrorMessage(error) });
     }
 });
 

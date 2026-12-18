@@ -506,12 +506,16 @@ const PartnerAccessPolicySchema = new mongoose.Schema({
 PartnerAccessPolicySchema.index({ role: 1, principalId: 1 }, { unique: true });
 
 const CustomerSchema = new mongoose.Schema({
-    email: { type: String, required: true, unique: true },
-    password: { type: String, required: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: false, default: '' },
     name: { type: String, required: true },
-    phone: { type: String },
+    phone: { type: String, default: '' },
+    emailVerified: { type: Boolean, default: false },
+    phoneVerified: { type: Boolean, default: false },
+    verifiedAt: { type: String, default: null },
     createdAt: { type: String }
 });
+CustomerSchema.index({ phone: 1 }, { sparse: true });
 
 // Opt-in Vibora social profile. Identity is established by email OTP; no
 // booking details or purchaser data are exposed through discovery.
@@ -1185,9 +1189,12 @@ async function getUserBySellerSlot(sellerSlot) {
 async function createCustomer(customerData) {
     const customer = new Customer({
         email: customerData.email.toLowerCase(),
-        password: customerData.password,
+        password: customerData.password || '',
         name: customerData.name,
-        phone: customerData.phone,
+        phone: customerData.phone || '',
+        emailVerified: Boolean(customerData.emailVerified),
+        phoneVerified: Boolean(customerData.phoneVerified),
+        verifiedAt: customerData.verifiedAt || null,
         createdAt: new Date().toISOString()
     });
     return await customer.save();
@@ -1196,6 +1203,11 @@ async function createCustomer(customerData) {
 async function getCustomerByEmail(email) {
     if (!email) return null;
     return await Customer.findOne({ email: email.toLowerCase() }).lean();
+}
+
+async function getCustomerByPhone(phone) {
+    if (!phone) return null;
+    return await Customer.findOne({ phone: String(phone).trim() }).lean();
 }
 
 // ==================== EVENT HELPERS ====================
@@ -2477,9 +2489,12 @@ module.exports = {
             }
             const customer = {
                 email,
-                password: customerData.password,
+                password: customerData.password || '',
                 name: customerData.name,
-                phone: customerData.phone,
+                phone: customerData.phone || '',
+                emailVerified: Boolean(customerData.emailVerified),
+                phoneVerified: Boolean(customerData.phoneVerified),
+                verifiedAt: customerData.verifiedAt || null,
                 createdAt: new Date().toISOString()
             };
             mockDb.customers.push(customer);
@@ -2493,6 +2508,14 @@ module.exports = {
             return mockDb.customers.find(c => c.email === email.toLowerCase()) || null;
         }
         return await getCustomerByEmail(email);
+    },
+    getCustomerByPhone: async (phone) => {
+        if (useMock()) {
+            if (!phone) return null;
+            const normalized = String(phone).trim();
+            return mockDb.customers.find(c => c.phone === normalized) || null;
+        }
+        return await getCustomerByPhone(phone);
     },
 
     // Event Helpers

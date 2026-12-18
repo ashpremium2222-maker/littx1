@@ -136,6 +136,14 @@
       "destination": "/app.html"
     },
     {
+      "source": "/customer",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/customer/(.*)",
+      "destination": "/app.html"
+    },
+    {
       "source": "/vibora",
       "destination": "/vibora-littx.html"
     },

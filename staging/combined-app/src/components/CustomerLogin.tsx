@@ -6,39 +6,48 @@ interface CustomerLoginProps {
 }
 
 export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: CustomerLoginProps) {
-  const [email, setEmail] = useState('')
+  const [mode, setMode] = useState<'otp' | 'password'>('otp')
+  const [step, setStep] = useState<'identifier' | 'verify'>('identifier')
+  const [identifier, setIdentifier] = useState('')
+  const [resolvedEmail, setResolvedEmail] = useState('')
+  const [challengeId, setChallengeId] = useState('')
+  const [otpCode, setOtpCode] = useState('')
+  const [previewOtp, setPreviewOtp] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [mounted, setMounted] = useState(false)
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  useEffect(() => { setMounted(true) }, [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const saveSessionAndFinish = (data: any) => {
+    sessionStorage.setItem('littx_customer', JSON.stringify(data.user))
+    if (data.token) sessionStorage.setItem('littx_customer_token', data.token)
+    localStorage.removeItem('littx_customer')
+    localStorage.removeItem('littx_customer_token')
+    onLoginSuccess(data.user)
+  }
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim() || !password) return
+    if (!identifier.trim()) return
     setLoading(true)
     setError('')
-
     try {
-      const res = await fetch('/api/customer/login', {
+      const res = await fetch('/api/customer/login/request-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password })
+        body: JSON.stringify({ identifier: identifier.trim() }),
       })
       const data = await res.json()
-      if (data.success && data.user) {
-        sessionStorage.setItem('littx_customer', JSON.stringify(data.user))
-        localStorage.removeItem('littx_customer')
-        sessionStorage.setItem('littx_customer_token', data.token)
-        localStorage.removeItem('littx_customer_token')
-        onLoginSuccess(data.user)
-      } else {
-        setError(data.message || 'Invalid email or password.')
+      if (!res.ok || !data.success) {
+        setError(data.message || 'Account not found.')
+        return
       }
+      setResolvedEmail(data.email)
+      setChallengeId(data.challengeId)
+      setPreviewOtp(data.previewOtp || null)
+      setStep('verify')
     } catch {
       setError('Connection error. Please try again.')
     } finally {
@@ -46,256 +55,296 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
     }
   }
 
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleanCode = otpCode.replace(/\D/g, '').slice(0, 6)
+    if (cleanCode.length !== 6) {
+      setError('Enter the 6-digit OTP.')
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetch('/api/customer/login/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: resolvedEmail, challengeId, code: cleanCode }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success || !data.user) {
+        setError(data.message || 'Invalid or expired OTP.')
+        return
+      }
+      saveSessionAndFinish(data)
+    } catch {
+      setError('Connection error. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!identifier.trim() || !password) return
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetch('/api/customer/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: identifier.trim(), password }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success || !data.user) {
+        setError(data.message || 'Invalid email/phone or password.')
+        return
+      }
+      saveSessionAndFinish(data)
+    } catch {
+      setError('Connection error. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const inputStyle: React.CSSProperties = {
+    width: '100%',
+    padding: '13px 15px',
+    borderRadius: 12,
+    background: 'rgba(255,255,255,0.04)',
+    border: '1px solid rgba(255,255,255,0.12)',
+    color: '#F5F4F8',
+    fontSize: 14,
+    outline: 'none',
+    boxSizing: 'border-box',
+  }
+
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'radial-gradient(ellipse 80% 80% at 50% -10%, rgba(216,255,63,0.08) 0%, transparent 70%), linear-gradient(160deg, #07060f 0%, #0A0912 40%, #0d0b1a 100%)',
+      background: 'radial-gradient(ellipse 80% 80% at 50% -10%, rgba(216,255,63,0.08) 0%, transparent 70%), linear-gradient(160deg, #07060f 0%, #0A0912 45%, #0d0b1a 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: '20px',
-      fontFamily: 'Inter, sans-serif',
-      position: 'relative',
-      overflow: 'hidden',
+      padding: '24px 20px',
+      fontFamily: 'Inter, system-ui, sans-serif',
+      color: '#F5F4F8',
     }}>
-      {/* Animated background orbs */}
-      <div style={{
-        position: 'absolute', top: '15%', left: '10%',
-        width: 320, height: 320,
-        borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(216,255,63,0.04) 0%, transparent 70%)',
-        animation: 'pulse 6s ease-in-out infinite',
-        pointerEvents: 'none',
-      }} />
-      <div style={{
-        position: 'absolute', bottom: '20%', right: '8%',
-        width: 250, height: 250,
-        borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(100,60,240,0.07) 0%, transparent 70%)',
-        animation: 'pulse 8s ease-in-out infinite 2s',
-        pointerEvents: 'none',
-      }} />
-
       <div style={{
         width: '100%',
         maxWidth: 440,
         opacity: mounted ? 1 : 0,
-        transform: mounted ? 'translateY(0)' : 'translateY(24px)',
-        transition: 'opacity 0.5s ease, transform 0.5s ease',
+        transform: mounted ? 'translateY(0)' : 'translateY(18px)',
+        transition: 'opacity 0.4s ease, transform 0.4s ease',
       }}>
-        {/* Logo + header */}
-        <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <a href="/" style={{ display: 'inline-block', marginBottom: 20 }}>
-            <img src="/logo.png" alt="Stageway" style={{ height: 38, width: 'auto' }} />
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <a href="/" style={{ display: 'inline-block', marginBottom: 16 }}>
+            <img src="/logo.png" alt="Stageway" style={{ height: 34, width: 'auto' }} />
           </a>
-          <h1 style={{
-            margin: '0 0 8px',
-            fontSize: '2rem',
-            fontWeight: 900,
-            background: 'linear-gradient(135deg, #F0EEF8 0%, #D8FF3F 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            letterSpacing: '-0.03em',
-          }}>Welcome Back</h1>
-          <p style={{ margin: 0, color: '#9896A8', fontSize: 14 }}>
-            Sign in to browse events & view your bookings
+          <h1 style={{ margin: '0 0 8px', fontSize: '1.85rem', fontWeight: 900, letterSpacing: '-0.03em' }}>
+            Welcome Back
+          </h1>
+          <p style={{ margin: 0, color: '#9896A8', fontSize: 13.5 }}>
+            Sign in with your email or phone number to book tickets &amp; view passes.
           </p>
         </div>
 
-        {/* Card */}
         <div style={{
-          background: 'rgba(15,13,26,0.85)',
-          backdropFilter: 'blur(24px)',
-          border: '1px solid rgba(216,255,63,0.15)',
-          borderRadius: 24,
-          padding: '36px 32px',
-          boxShadow: '0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(216,255,63,0.05) inset',
+          background: 'rgba(20, 19, 32, 0.9)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: 20,
+          padding: '26px 24px',
+          boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
         }}>
+          {/* Mode Switch */}
+          <div style={{
+            display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6,
+            padding: 4, borderRadius: 12, background: 'rgba(255,255,255,0.04)',
+            marginBottom: 18,
+          }}>
+            {(['otp', 'password'] as const).map(tab => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => { setMode(tab); setStep('identifier'); setError('') }}
+                style={{
+                  padding: '8px 10px', borderRadius: 9, border: 0, cursor: 'pointer',
+                  fontSize: 12.5, fontWeight: 700,
+                  background: mode === tab ? '#D8FF3F' : 'transparent',
+                  color: mode === tab ? '#0A0912' : '#9896A8',
+                }}
+              >
+                {tab === 'otp' ? 'OTP Sign In' : 'Password Sign In'}
+              </button>
+            ))}
+          </div>
+
           {error && (
-            <div style={{
-              background: 'rgba(255,107,107,0.1)',
-              border: '1px solid rgba(255,107,107,0.3)',
-              borderRadius: 12,
-              padding: '12px 16px',
-              marginBottom: 20,
-              color: '#FF6B6B',
-              fontSize: 13,
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
+            <div role="alert" style={{
+              marginBottom: 16, padding: '11px 14px', borderRadius: 10,
+              background: 'rgba(255, 107, 107, 0.12)', border: '1px solid rgba(255, 107, 107, 0.35)',
+              color: '#FF8A8A', fontSize: 13, fontWeight: 600,
             }}>
-              ⚠️ {error}
+              {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            {/* Email */}
-            <div>
-              <label style={{
-                display: 'block',
-                fontSize: 11,
-                fontWeight: 700,
-                color: '#D8FF3F',
-                letterSpacing: '1.5px',
-                textTransform: 'uppercase',
-                marginBottom: 8,
-              }}>Email Address</label>
-              <input
-                id="customer-login-email"
-                type="email"
-                value={email}
-                onChange={e => { setEmail(e.target.value); setError('') }}
-                placeholder="you@example.com"
-                required
-                autoFocus
+          {mode === 'otp' && step === 'verify' && previewOtp && (
+            <div style={{
+              marginBottom: 16, padding: '12px 14px', borderRadius: 12,
+              background: 'rgba(216, 255, 63, 0.1)', border: '1px dashed rgba(216, 255, 63, 0.45)',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+            }}>
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#D8FF3F', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  OTP Integration Pending · Test Code
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '0.2em', color: '#FFFFFF', marginTop: 2 }}>
+                  {previewOtp}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOtpCode(previewOtp)}
                 style={{
-                  width: '100%',
-                  background: 'rgba(10,9,18,0.8)',
-                  border: `1px solid ${email ? 'rgba(216,255,63,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                  borderRadius: 14,
-                  color: '#F0EEF8',
-                  padding: '14px 16px',
-                  fontSize: 14,
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                  transition: 'border-color 0.2s',
-                  fontFamily: 'Inter, sans-serif',
+                  padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(216,255,63,0.4)',
+                  background: 'rgba(216,255,63,0.16)', color: '#D8FF3F', fontSize: 12, fontWeight: 700, cursor: 'pointer',
                 }}
-              />
+              >
+                Auto-fill
+              </button>
             </div>
+          )}
 
-            {/* Password */}
-            <div>
-              <label style={{
-                display: 'block',
-                fontSize: 11,
-                fontWeight: 700,
-                color: '#D8FF3F',
-                letterSpacing: '1.5px',
-                textTransform: 'uppercase',
-                marginBottom: 8,
-              }}>Password</label>
-              <div style={{ position: 'relative' }}>
+          {mode === 'otp' && step === 'identifier' && (
+            <form onSubmit={handleRequestOtp} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Email or Phone Number
+                </label>
                 <input
-                  id="customer-login-password"
-                  type={showPassword ? 'text' : 'password'}
+                  type="text"
+                  required
+                  placeholder="you@example.com or +91 98765 43210"
+                  value={identifier}
+                  onChange={e => { setIdentifier(e.target.value); setError('') }}
+                  style={inputStyle}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  padding: '14px 18px', borderRadius: 12, border: 0,
+                  background: '#D8FF3F', color: '#0A0912', fontWeight: 800, fontSize: 14.5,
+                  cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1,
+                }}
+              >
+                {loading ? 'Sending OTP…' : 'Send Login OTP →'}
+              </button>
+            </form>
+          )}
+
+          {mode === 'otp' && step === 'verify' && (
+            <form onSubmit={handleVerifyOtp} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{ fontSize: 12.5, color: '#9896A8' }}>
+                Signing in as <strong style={{ color: '#fff' }}>{resolvedEmail}</strong>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  6-Digit OTP
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  autoFocus
+                  placeholder="• • • • • •"
+                  value={otpCode}
+                  onChange={e => { setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
+                  style={{ ...inputStyle, fontSize: 22, fontWeight: 800, letterSpacing: '0.35em', textAlign: 'center' }}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading || otpCode.length !== 6}
+                style={{
+                  padding: '14px 18px', borderRadius: 12, border: 0,
+                  background: '#D8FF3F', color: '#0A0912', fontWeight: 800, fontSize: 14.5,
+                  cursor: loading || otpCode.length !== 6 ? 'not-allowed' : 'pointer',
+                  opacity: loading || otpCode.length !== 6 ? 0.65 : 1,
+                }}
+              >
+                {loading ? 'Signing In…' : 'Verify & Sign In ✓'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setStep('identifier'); setOtpCode(''); setError('') }}
+                style={{ background: 'none', border: 0, color: '#9896A8', fontSize: 12.5, cursor: 'pointer', textAlign: 'left', padding: 0 }}
+              >
+                ← Use a different email or phone
+              </button>
+            </form>
+          )}
+
+          {mode === 'password' && (
+            <form onSubmit={handlePasswordLogin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Email or Phone Number
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="you@example.com or +91 98765 43210"
+                  value={identifier}
+                  onChange={e => { setIdentifier(e.target.value); setError('') }}
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  placeholder="••••••••"
                   value={password}
                   onChange={e => { setPassword(e.target.value); setError('') }}
-                  placeholder="••••••••••••"
-                  required
-                  style={{
-                    width: '100%',
-                    background: 'rgba(10,9,18,0.8)',
-                    border: `1px solid ${password ? 'rgba(216,255,63,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                    borderRadius: 14,
-                    color: '#F0EEF8',
-                    padding: '14px 48px 14px 16px',
-                    fontSize: 14,
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                    transition: 'border-color 0.2s',
-                    fontFamily: 'Inter, sans-serif',
-                  }}
+                  style={inputStyle}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: 14,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: '#5C5A6A',
-                    fontSize: 16,
-                    lineHeight: 1,
-                    padding: 0,
-                  }}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
               </div>
-            </div>
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  padding: '14px 18px', borderRadius: 12, border: 0,
+                  background: '#D8FF3F', color: '#0A0912', fontWeight: 800, fontSize: 14.5,
+                  cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1,
+                }}
+              >
+                {loading ? 'Signing In…' : 'Sign In →'}
+              </button>
+            </form>
+          )}
 
-            {/* Submit */}
+          <div style={{
+            marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.08)',
+            textAlign: 'center', fontSize: 13, color: '#9896A8',
+          }}>
+            New to Stageway?{' '}
             <button
-              id="customer-login-submit"
-              type="submit"
-              disabled={loading}
-              style={{
-                width: '100%',
-                background: loading
-                  ? 'rgba(216,255,63,0.3)'
-                  : 'linear-gradient(135deg, #D8FF3F 0%, #9AE600 100%)',
-                color: '#0A0912',
-                border: 'none',
-                borderRadius: 14,
-                padding: '16px',
-                fontSize: 14,
-                fontWeight: 800,
-                cursor: loading ? 'not-allowed' : 'pointer',
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
-                transition: 'all 0.2s',
-                boxShadow: loading ? 'none' : '0 8px 24px rgba(216,255,63,0.25)',
-                marginTop: 4,
-              }}
-            >
-              {loading ? (
-                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                  <span style={{ display: 'inline-block', width: 16, height: 16, border: '2px solid #0A0912', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.6s linear infinite' }} />
-                  Signing in…
-                </span>
-              ) : 'Sign In →'}
-            </button>
-          </form>
-
-          {/* Divider + Register */}
-          <div style={{ marginTop: 28, textAlign: 'center' }}>
-            <div style={{
-              height: 1,
-              background: 'linear-gradient(90deg, transparent, rgba(216,255,63,0.1), transparent)',
-              marginBottom: 20,
-            }} />
-            <span style={{ color: '#5C5A6A', fontSize: 13 }}>Don't have an account? </span>
-            <button
-              id="customer-go-to-register"
+              type="button"
               onClick={onGoToRegister}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#D8FF3F',
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: 'pointer',
-                padding: 0,
-                textDecoration: 'underline',
-                textUnderlineOffset: 3,
-              }}
+              style={{ background: 'none', border: 0, color: '#D8FF3F', fontWeight: 700, cursor: 'pointer', padding: 0 }}
             >
-              Create account
+              Create Account →
             </button>
           </div>
         </div>
-
-        {/* Back to site */}
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
-          <a
-            href="/"
-            style={{ color: '#5C5A6A', fontSize: 12, textDecoration: 'none', fontWeight: 600, letterSpacing: '0.04em' }}
-          >
-            ← Back to Stageway
-          </a>
-        </div>
       </div>
-
-      <style>{`
-        @keyframes pulse { 0%,100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.15); opacity: 1; } }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
     </div>
   )
 }

@@ -6,65 +6,65 @@ interface CustomerRegisterProps {
 }
 
 export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: CustomerRegisterProps) {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' })
+  const [step, setStep] = useState<'details' | 'otp'>('details')
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' })
+  const [challengeId, setChallengeId] = useState('')
+  const [normalizedPhone, setNormalizedPhone] = useState('')
+  const [otpCode, setOtpCode] = useState('')
+  const [previewOtp, setPreviewOtp] = useState<string | null>(null)
+  const [resendIn, setResendIn] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const [info, setInfo] = useState('')
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => { setMounted(true) }, [])
 
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    if (resendIn <= 0) return
+    const timer = window.setTimeout(() => setResendIn(v => Math.max(0, v - 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendIn])
+
+  const setField = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm(prev => ({ ...prev, [k]: e.target.value }))
     setError('')
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!form.name.trim() || !form.email.trim() || !form.password) return
-    if (form.password !== form.confirm) {
-      setError('Passwords do not match.')
+  const requestOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) {
+      setError('Please enter your name, email address, and phone number.')
       return
     }
-    if (form.password.length < 6) {
-      setError('Password must be at least 6 characters.')
+    if (form.password && form.password.length < 6) {
+      setError('Password must be at least 6 characters (or leave blank to use OTP only).')
       return
     }
     setLoading(true)
     setError('')
-
+    setInfo('')
     try {
-      const res = await fetch('/api/customer/register', {
+      const res = await fetch('/api/customer/register/request-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: form.email.trim().toLowerCase(),
-          password: form.password,
           name: form.name.trim(),
+          email: form.email.trim().toLowerCase(),
           phone: form.phone.trim(),
-        })
+        }),
       })
       const data = await res.json()
-      if (data.success) {
-        // Auto-login after register
-        const loginRes = await fetch('/api/customer/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: form.email.trim().toLowerCase(), password: form.password })
-        })
-        const loginData = await loginRes.json()
-        if (loginData.success && loginData.user) {
-          sessionStorage.setItem('littx_customer', JSON.stringify(loginData.user))
-          localStorage.removeItem('littx_customer')
-          sessionStorage.setItem('littx_customer_token', loginData.token)
-          localStorage.removeItem('littx_customer_token')
-          onRegisterSuccess(loginData.user)
-        } else {
-          onGoToLogin()
-        }
-      } else {
-        setError(data.message || 'Registration failed. Please try again.')
+      if (!res.ok || !data.success) {
+        setError(data.message || 'Could not send OTP. Please check your details.')
+        return
       }
+      setChallengeId(data.challengeId)
+      setNormalizedPhone(data.phone || form.phone.trim())
+      setPreviewOtp(data.previewOtp || null)
+      setInfo(data.message || 'Verification OTP generated.')
+      setResendIn(30)
+      setStep('otp')
     } catch {
       setError('Connection error. Please try again.')
     } finally {
@@ -72,267 +72,292 @@ export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: Cus
     }
   }
 
-  const strength = form.password.length === 0 ? 0
-    : form.password.length < 6 ? 1
-    : form.password.length < 10 ? 2 : 3
+  const verifyAndCreate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleanCode = otpCode.replace(/\D/g, '').slice(0, 6)
+    if (cleanCode.length !== 6) {
+      setError('Enter the 6-digit OTP code.')
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetch('/api/customer/register/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim().toLowerCase(),
+          phone: normalizedPhone || form.phone.trim(),
+          challengeId,
+          code: cleanCode,
+          password: form.password || undefined,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success || !data.user) {
+        setError(data.message || 'OTP verification failed. Please try again.')
+        return
+      }
+      sessionStorage.setItem('littx_customer', JSON.stringify(data.user))
+      if (data.token) sessionStorage.setItem('littx_customer_token', data.token)
+      localStorage.removeItem('littx_customer')
+      localStorage.removeItem('littx_customer_token')
+      onRegisterSuccess(data.user)
+    } catch {
+      setError('Connection error. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
-  const strengthColors = ['transparent', '#FF6B6B', '#F5B942', '#3DDC84']
-  const strengthLabels = ['', 'Weak', 'Fair', 'Strong']
+  const inputStyle: React.CSSProperties = {
+    width: '100%',
+    padding: '13px 15px',
+    borderRadius: 12,
+    background: 'rgba(255,255,255,0.04)',
+    border: '1px solid rgba(255,255,255,0.12)',
+    color: '#F5F4F8',
+    fontSize: 14,
+    outline: 'none',
+    boxSizing: 'border-box',
+  }
 
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'radial-gradient(ellipse 80% 80% at 50% -10%, rgba(216,255,63,0.07) 0%, transparent 70%), linear-gradient(160deg, #07060f 0%, #0A0912 40%, #0d0b1a 100%)',
+      background: 'radial-gradient(ellipse 80% 80% at 50% -10%, rgba(216,255,63,0.08) 0%, transparent 70%), linear-gradient(160deg, #07060f 0%, #0A0912 45%, #0d0b1a 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       padding: '24px 20px',
-      fontFamily: 'Inter, sans-serif',
-      position: 'relative',
-      overflow: 'hidden',
+      fontFamily: 'Inter, system-ui, sans-serif',
+      color: '#F5F4F8',
     }}>
-      {/* Background orbs */}
       <div style={{
-        position: 'absolute', top: '20%', right: '5%',
-        width: 300, height: 300, borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(216,255,63,0.05) 0%, transparent 70%)',
-        animation: 'pulse 7s ease-in-out infinite', pointerEvents: 'none',
-      }} />
-      <div style={{
-        position: 'absolute', bottom: '15%', left: '5%',
-        width: 240, height: 240, borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(61,220,132,0.05) 0%, transparent 70%)',
-        animation: 'pulse 9s ease-in-out infinite 1s', pointerEvents: 'none',
-      }} />
-
-      <div style={{
-        width: '100%', maxWidth: 460,
+        width: '100%',
+        maxWidth: 450,
         opacity: mounted ? 1 : 0,
-        transform: mounted ? 'translateY(0)' : 'translateY(24px)',
-        transition: 'opacity 0.5s ease, transform 0.5s ease',
+        transform: mounted ? 'translateY(0)' : 'translateY(18px)',
+        transition: 'opacity 0.4s ease, transform 0.4s ease',
       }}>
-        {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <a href="/" style={{ display: 'inline-block', marginBottom: 18 }}>
-            <img src="/logo.png" alt="Stageway" style={{ height: 36, width: 'auto' }} />
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <a href="/" style={{ display: 'inline-block', marginBottom: 16 }}>
+            <img src="/logo.png" alt="Stageway" style={{ height: 34, width: 'auto' }} />
           </a>
-          <h1 style={{
-            margin: '0 0 8px',
-            fontSize: '1.9rem',
-            fontWeight: 900,
-            background: 'linear-gradient(135deg, #F0EEF8 0%, #D8FF3F 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            letterSpacing: '-0.03em',
-          }}>Create Account</h1>
-          <p style={{ margin: 0, color: '#9896A8', fontSize: 13 }}>
-            Join Stageway to book events
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', color: '#D8FF3F', textTransform: 'uppercase', marginBottom: 6 }}>
+            {step === 'details' ? 'Step 1 of 2 · Account Details' : 'Step 2 of 2 · OTP Verification'}
+          </div>
+          <h1 style={{ margin: '0 0 8px', fontSize: '1.85rem', fontWeight: 900, letterSpacing: '-0.03em' }}>
+            {step === 'details' ? 'Create Your Account' : 'Verify Your OTP'}
+          </h1>
+          <p style={{ margin: 0, color: '#9896A8', fontSize: 13.5 }}>
+            {step === 'details'
+              ? 'Enter your email and phone number to get started with Stageway.'
+              : `Enter the 6-digit code sent for ${form.email.trim().toLowerCase()} & ${normalizedPhone}`}
           </p>
         </div>
 
-        {/* Card */}
         <div style={{
-          background: 'rgba(15,13,26,0.85)',
-          backdropFilter: 'blur(24px)',
-          border: '1px solid rgba(216,255,63,0.15)',
-          borderRadius: 24,
-          padding: '32px 30px',
-          boxShadow: '0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(216,255,63,0.04) inset',
+          background: 'rgba(20, 19, 32, 0.9)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: 20,
+          padding: '28px 24px',
+          boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
         }}>
           {error && (
-            <div style={{
-              background: 'rgba(255,107,107,0.1)',
-              border: '1px solid rgba(255,107,107,0.3)',
-              borderRadius: 12,
-              padding: '12px 16px',
-              marginBottom: 20,
-              color: '#FF6B6B',
-              fontSize: 13,
-              fontWeight: 600,
+            <div role="alert" style={{
+              marginBottom: 16, padding: '11px 14px', borderRadius: 10,
+              background: 'rgba(255, 107, 107, 0.12)', border: '1px solid rgba(255, 107, 107, 0.35)',
+              color: '#FF8A8A', fontSize: 13, fontWeight: 600,
             }}>
-              ⚠️ {error}
+              {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Name */}
-            <Field label="Full Name" id="reg-name">
-              <input
-                id="reg-name"
-                type="text"
-                value={form.name}
-                onChange={set('name')}
-                placeholder="Your full name"
-                required
-                autoFocus
-                style={inputStyle(!!form.name)}
-              />
-            </Field>
+          {info && step === 'otp' && (
+            <div style={{
+              marginBottom: 16, padding: '11px 14px', borderRadius: 10,
+              background: 'rgba(61, 220, 132, 0.1)', border: '1px solid rgba(61, 220, 132, 0.3)',
+              color: '#7CE8A8', fontSize: 12.5, lineHeight: 1.45,
+            }}>
+              {info}
+            </div>
+          )}
 
-            {/* Email */}
-            <Field label="Email Address" id="reg-email">
-              <input
-                id="reg-email"
-                type="email"
-                value={form.email}
-                onChange={set('email')}
-                placeholder="you@example.com"
-                required
-                style={inputStyle(!!form.email)}
-              />
-            </Field>
+          {previewOtp && step === 'otp' && (
+            <div style={{
+              marginBottom: 16, padding: '12px 14px', borderRadius: 12,
+              background: 'rgba(216, 255, 63, 0.1)', border: '1px dashed rgba(216, 255, 63, 0.45)',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+            }}>
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#D8FF3F', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  OTP Integration Pending · Test Code
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '0.2em', color: '#FFFFFF', marginTop: 2 }}>
+                  {previewOtp}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOtpCode(previewOtp)}
+                style={{
+                  padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(216,255,63,0.4)',
+                  background: 'rgba(216,255,63,0.16)', color: '#D8FF3F', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                }}
+              >
+                Auto-fill
+              </button>
+            </div>
+          )}
 
-            {/* Phone */}
-            <Field label="Phone Number (Optional)" id="reg-phone">
-              <input
-                id="reg-phone"
-                type="tel"
-                value={form.phone}
-                onChange={set('phone')}
-                placeholder="+91 98765 43210"
-                style={inputStyle(!!form.phone)}
-              />
-            </Field>
-
-            {/* Password */}
-            <Field label="Password" id="reg-password">
-              <div style={{ position: 'relative' }}>
+          {step === 'details' ? (
+            <form onSubmit={requestOtp} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Full Name *
+                </label>
                 <input
-                  id="reg-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={form.password}
-                  onChange={set('password')}
-                  placeholder="Min. 6 characters"
+                  type="text"
                   required
-                  style={{ ...inputStyle(!!form.password), paddingRight: 48 }}
+                  placeholder="e.g. Aarav Sharma"
+                  value={form.name}
+                  onChange={setField('name')}
+                  style={inputStyle}
                 />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Email Address *
+                </label>
+                <input
+                  type="email"
+                  required
+                  placeholder="you@example.com"
+                  value={form.email}
+                  onChange={setField('email')}
+                  style={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Phone Number *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  placeholder="+91 98765 43210"
+                  value={form.phone}
+                  onChange={setField('phone')}
+                  style={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Password (Optional)
+                </label>
+                <input
+                  type="password"
+                  placeholder="Set a password (min 6 chars) or leave blank for OTP login"
+                  value={form.password}
+                  onChange={setField('password')}
+                  style={inputStyle}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  marginTop: 6, padding: '14px 18px', borderRadius: 12, border: 0,
+                  background: '#D8FF3F', color: '#0A0912', fontWeight: 800, fontSize: 14.5,
+                  cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1,
+                }}
+              >
+                {loading ? 'Sending OTP…' : 'Send OTP & Continue →'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={verifyAndCreate} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  6-Digit Verification OTP
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  autoFocus
+                  placeholder="• • • • • •"
+                  value={otpCode}
+                  onChange={e => { setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
+                  style={{
+                    ...inputStyle,
+                    fontSize: 22,
+                    fontWeight: 800,
+                    letterSpacing: '0.35em',
+                    textAlign: 'center',
+                  }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || otpCode.length !== 6}
+                style={{
+                  padding: '14px 18px', borderRadius: 12, border: 0,
+                  background: '#D8FF3F', color: '#0A0912', fontWeight: 800, fontSize: 14.5,
+                  cursor: loading || otpCode.length !== 6 ? 'not-allowed' : 'pointer',
+                  opacity: loading || otpCode.length !== 6 ? 0.65 : 1,
+                }}
+              >
+                {loading ? 'Verifying & Creating Account…' : 'Verify OTP & Create Account ✓'}
+              </button>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, fontSize: 12.5 }}>
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#5C5A6A', fontSize: 15, padding: 0 }}
+                  onClick={() => { setStep('details'); setOtpCode(''); setError('') }}
+                  style={{ background: 'none', border: 0, color: '#9896A8', cursor: 'pointer', padding: 0 }}
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  ← Edit email / phone
+                </button>
+                <button
+                  type="button"
+                  disabled={resendIn > 0 || loading}
+                  onClick={() => void requestOtp()}
+                  style={{
+                    background: 'none', border: 0, padding: 0,
+                    color: resendIn > 0 ? '#646273' : '#D8FF3F',
+                    fontWeight: 700, cursor: resendIn > 0 ? 'default' : 'pointer',
+                  }}
+                >
+                  {resendIn > 0 ? `Resend OTP in ${resendIn}s` : 'Resend OTP'}
                 </button>
               </div>
-              {/* Password strength */}
-              {form.password.length > 0 && (
-                <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {[1,2,3].map(i => (
-                    <div key={i} style={{
-                      flex: 1, height: 3, borderRadius: 2,
-                      background: i <= strength ? strengthColors[strength] : 'rgba(255,255,255,0.08)',
-                      transition: 'background 0.3s',
-                    }} />
-                  ))}
-                  <span style={{ fontSize: 10, fontWeight: 700, color: strengthColors[strength], minWidth: 36, textAlign: 'right' }}>
-                    {strengthLabels[strength]}
-                  </span>
-                </div>
-              )}
-            </Field>
+            </form>
+          )}
 
-            {/* Confirm Password */}
-            <Field label="Confirm Password" id="reg-confirm">
-              <input
-                id="reg-confirm"
-                type="password"
-                value={form.confirm}
-                onChange={set('confirm')}
-                placeholder="Re-enter password"
-                required
-                style={{
-                  ...inputStyle(!!form.confirm),
-                  borderColor: form.confirm && form.confirm !== form.password
-                    ? 'rgba(255,107,107,0.4)'
-                    : form.confirm && form.confirm === form.password
-                    ? 'rgba(61,220,132,0.4)'
-                    : 'rgba(255,255,255,0.08)'
-                }}
-              />
-            </Field>
-
-            {/* Submit */}
+          <div style={{
+            marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.08)',
+            textAlign: 'center', fontSize: 13, color: '#9896A8',
+          }}>
+            Already have a Stageway account?{' '}
             <button
-              id="customer-register-submit"
-              type="submit"
-              disabled={loading}
-              style={{
-                width: '100%',
-                background: loading ? 'rgba(216,255,63,0.3)' : 'linear-gradient(135deg, #D8FF3F 0%, #9AE600 100%)',
-                color: '#0A0912',
-                border: 'none',
-                borderRadius: 14,
-                padding: '16px',
-                fontSize: 14,
-                fontWeight: 800,
-                cursor: loading ? 'not-allowed' : 'pointer',
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
-                transition: 'all 0.2s',
-                boxShadow: loading ? 'none' : '0 8px 24px rgba(216,255,63,0.25)',
-                marginTop: 6,
-              }}
-            >
-              {loading ? (
-                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                  <span style={{ display: 'inline-block', width: 16, height: 16, border: '2px solid #0A0912', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.6s linear infinite' }} />
-                  Creating account…
-                </span>
-              ) : 'Create Account →'}
-            </button>
-          </form>
-
-          {/* Already have account */}
-          <div style={{ marginTop: 24, textAlign: 'center' }}>
-            <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, rgba(216,255,63,0.1), transparent)', marginBottom: 20 }} />
-            <span style={{ color: '#5C5A6A', fontSize: 13 }}>Already have an account? </span>
-            <button
-              id="customer-go-to-login"
+              type="button"
               onClick={onGoToLogin}
-              style={{ background: 'none', border: 'none', color: '#D8FF3F', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'underline', textUnderlineOffset: 3 }}
+              style={{ background: 'none', border: 0, color: '#D8FF3F', fontWeight: 700, cursor: 'pointer', padding: 0 }}
             >
-              Sign in
+              Sign in →
             </button>
           </div>
         </div>
-
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
-          <a href="/" style={{ color: '#5C5A6A', fontSize: 12, textDecoration: 'none', fontWeight: 600 }}>← Back to Stageway</a>
-        </div>
       </div>
-
-      <style>{`
-        @keyframes pulse { 0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.15);opacity:1} }
-        @keyframes spin { from{transform:rotate(0deg)}to{transform:rotate(360deg)} }
-      `}</style>
     </div>
   )
-}
-
-function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={id} style={{
-        display: 'block', fontSize: 11, fontWeight: 700, color: '#D8FF3F',
-        letterSpacing: '1.5px', textTransform: 'uppercase', marginBottom: 8,
-      }}>{label}</label>
-      {children}
-    </div>
-  )
-}
-
-function inputStyle(filled: boolean): React.CSSProperties {
-  return {
-    width: '100%',
-    background: 'rgba(10,9,18,0.8)',
-    border: `1px solid ${filled ? 'rgba(216,255,63,0.3)' : 'rgba(255,255,255,0.08)'}`,
-    borderRadius: 14,
-    color: '#F0EEF8',
-    padding: '13px 16px',
-    fontSize: 14,
-    outline: 'none',
-    boxSizing: 'border-box',
-    transition: 'border-color 0.2s',
-    fontFamily: 'Inter, sans-serif',
-  }
 }

@@ -17,6 +17,8 @@ const OrganizerPortal = lazy(() => import('./organizer-portal/OrganizerPortal'))
 const OrganizerApplicationFlow = lazy(() => import('./components/OrganizerAccountFlows').then(module => ({ default: module.OrganizerApplicationFlow })))
 const OrganizerActivationFlow = lazy(() => import('./components/OrganizerAccountFlows').then(module => ({ default: module.OrganizerActivationFlow })))
 const InvitationAcceptanceFlow = lazy(() => import('./components/OrganizerAccountFlows').then(module => ({ default: module.InvitationAcceptanceFlow })))
+const CustomerRegister = lazy(() => import('./components/CustomerRegister'))
+const CustomerLogin = lazy(() => import('./components/CustomerLogin'))
 
 interface UserSession {
   userId: string
@@ -67,6 +69,24 @@ function MainAppShell() {
 
   if (path === '/events' || path.startsWith('/events/')) return <EventMarketplace />
   if (path === '/bookings') return <CustomerBookingHistory />
+  if (path === '/customer/register') {
+    return <CustomerRegister
+      onRegisterSuccess={() => {
+        const next = new URLSearchParams(window.location.search).get('redirect') || '/events'
+        window.location.assign(next)
+      }}
+      onGoToLogin={() => navigate('/customer/login')}
+    />
+  }
+  if (path === '/customer/login' || path === '/customer') {
+    return <CustomerLogin
+      onLoginSuccess={() => {
+        const next = new URLSearchParams(window.location.search).get('redirect') || '/events'
+        window.location.assign(next)
+      }}
+      onGoToRegister={() => navigate('/customer/register')}
+    />
+  }
   if (path === '/organizer/apply') return <OrganizerApplicationFlow />
   if (path === '/organizer/activate') return <OrganizerActivationFlow />
   if (path === '/accept-invitation') return <InvitationAcceptanceFlow />
