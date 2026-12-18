@@ -594,6 +594,23 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .msg-footnote{padding:0 16px 10px;color:rgba(245,242,234,.35);font-size:9px;text-align:center}.msg-open-hint{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;padding:32px;text-align:center;color:var(--mut)}.msg-open-hint .msg-state-icon{width:64px;height:64px;border-radius:22px}.msg-open-hint h3{color:var(--paper);font:600 18px var(--disp);letter-spacing:-.04em}.msg-open-hint p{max-width:300px;font-size:12px;line-height:1.6}
 @media(max-width:767px){.view#messages>.hd{height:calc(var(--st) + 58px)}.msg-shell{display:block;padding:4px 12px calc(104px + var(--bt))}.msg-pane{height:100%;border-radius:23px}.msg-conversation{display:none;height:100%;border-radius:23px}.msg-shell.has-thread .msg-pane{display:none}.msg-shell.has-thread .msg-conversation{display:flex}.msg-mobile-back{display:grid}.msg-convo-actions{gap:5px}.msg-convo-actions button{width:35px;height:35px}.msg-bubble-row{max-width:88%}.msg-thread{padding:16px 12px}}
 @media(min-width:768px){.msg-shell{height:100%;padding-bottom:calc(112px + var(--bt))}.msg-pane,.msg-conversation{min-height:360px}.msg-mobile-back{display:none}}
+
+/* Desktop seat picker: retain the mobile composition, but give it a deliberate
+   bounded stage, readable seat map, and an independent checkout surface. */
+@media (min-width:768px){
+  #seats .body{width:min(100%,1280px);margin:0 auto;padding:0 clamp(28px,5vw,80px) 190px}
+  #seats .stagew{height:156px;max-width:1120px;margin:18px auto 0}
+  #seats .stg{left:2%;right:2%;top:30px;height:86px}
+  #seats .stg::after{font-size:14px;letter-spacing:.72em}
+  #seats .sglow{top:74px;height:130px;filter:blur(30px)}
+  #seats .sgrid{width:min(100%,760px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:20px auto 0;padding:0}
+  #seats .blk{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  #seats .seat{min-width:0;border-radius:14px}
+  #seats .legend{margin-top:30px;gap:32px;font-size:15px}
+  #seats .need{margin-top:24px;font-size:13px}
+  #seats .bbar{left:50%;right:auto;bottom:0;width:min(calc(100% - 64px),1080px);min-height:104px;padding:20px 28px calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);border:1px solid rgba(49,231,200,.26);border-bottom:0;border-radius:28px 28px 0 0;background:linear-gradient(180deg,rgba(20,16,38,.72),rgba(10,9,18,.98) 70%);box-shadow:0 -16px 48px rgba(0,0,0,.24);backdrop-filter:blur(22px)}
+  #seats .bbar .go{min-width:176px;justify-content:center}
+}
 </style>
 </head>
 <body>
