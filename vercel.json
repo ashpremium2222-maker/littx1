@@ -19,6 +19,17 @@
     },
     {
       "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "organizer.littx.in"
+        }
+      ],
+      "destination": "/organizer",
+      "permanent": false
+    },
+    {
+      "source": "/",
       "has": [{ "type": "host", "value": "admin.littx.in" }],
       "destination": "/admin",
       "permanent": false
@@ -27,6 +38,18 @@
       "source": "/",
       "has": [{ "type": "host", "value": "pr.littx.in" }],
       "destination": "/pr",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "seller.littx.in" }],
+      "destination": "/seller",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "scanner.littx.in" }],
+      "destination": "/scanner",
       "permanent": false
     }
   ],

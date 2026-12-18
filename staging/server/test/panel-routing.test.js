@@ -69,11 +69,16 @@ test('the public homepage remains static and exact panel hosts open their matchi
     assert.equal(organizerRedirect?.preserveQueryParams, undefined, 'vercel.json redirects do not use the bulk-redirect preserveQueryParams option');
     assert.equal(redirectLocation('/', 'organiser.littx.in', '?campaign=spring%2026&event=sample'), '/organizer?campaign=spring%2026&event=sample');
     assert.equal(redirectLocation('/organizer', 'organiser.littx.in'), null, 'direct panel routes must not be redirected again');
+    assert.equal(redirectLocation('/', 'organizer.littx.in', '?tab=events'), '/organizer?tab=events');
     assert.equal(redirectLocation('/', 'admin.littx.in', '?tab=events'), '/admin?tab=events');
+    assert.equal(redirectLocation('/', 'seller.littx.in', '?tab=orders'), '/seller?tab=orders');
     assert.equal(redirectLocation('/', 'pr.littx.in', '?campaign=team'), '/pr?campaign=team');
+    assert.equal(redirectLocation('/', 'scanner.littx.in', '?event=gate-a'), '/scanner?event=gate-a');
     assert.equal(redirectLocation('/admin/events', 'admin.littx.in'), null, 'admin paths must not redirect again');
+    assert.equal(redirectLocation('/seller/orders', 'seller.littx.in'), null, 'seller paths must not redirect again');
     assert.equal(redirectLocation('/pr/sales', 'pr.littx.in'), null, 'PR paths must not redirect again');
-    for (const hostname of ['littx.in', 'www.littx.in', 'organizer.littx.in', 'seller.littx.in', 'scan.littx.in', 'my.littx.in', 'unknown.example.test', 'notadmin.littx.in', 'notpr.littx.in']) {
+    assert.equal(redirectLocation('/scanner/check', 'scanner.littx.in'), null, 'scanner paths must not redirect again');
+    for (const hostname of ['littx.in', 'www.littx.in', 'scan.littx.in', 'my.littx.in', 'unknown.example.test', 'notadmin.littx.in', 'notpr.littx.in']) {
         assert.equal(redirectFor('/', hostname), undefined, `${hostname} must not be redirected to a panel`);
     }
     assert.ok(vercelConfig.redirects.every(item => !Object.hasOwn(item, 'preserveQueryParams')));
