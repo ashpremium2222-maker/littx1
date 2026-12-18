@@ -316,7 +316,7 @@ function isValidSellerSession(session, token, persistent = false) {
     return Number.isFinite(loginAt) && Date.now() - loginAt <= SELLER_SESSION_TTL_MS;
 }
 
-const USER_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days persistent session
+const USER_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 function isValidUserSession(session, token) {
     if (!session || typeof session.token !== 'string' || typeof token !== 'string') return false;
     const expected = Buffer.from(session.token);
@@ -390,6 +390,7 @@ async function authenticateSeller(token) {
         ...Object.keys(PARTNER_NAMES),
         ...Object.keys(SELLER_ACCOUNTS),
         ...PARTNER_LOGIN_SLOTS,
+        ...storedSessions.map(session => session.sellerId).filter(Boolean),
         ...users.filter(user => user.role === 'seller').flatMap(user => [user.sellerSlot, user.userId]).filter(Boolean),
     ])];
     // Check persistent state on every request so Master Admin revocation takes
@@ -937,9 +938,7 @@ function publicEventPayload(event, pricing) {
 function canManageEvent(req, event) {
     if (req.adminSession?.role === 'master_admin') return true;
     if (req.adminSession?.role === 'organizer') {
-        if (Array.isArray(event?.organizerUserIds) && event.organizerUserIds.includes(req.adminSession.userId)) return true;
-        const orgCompany = req.organizerAccount?.companyId || req.adminSession?.companyId;
-        if (orgCompany && (event?.companyId === orgCompany || event?.organizerId === orgCompany)) return true;
+        return Array.isArray(event?.organizerUserIds) && event.organizerUserIds.includes(req.adminSession.userId);
     }
     const owner = event?.organizerId || event?.companyId;
     return req.adminSession?.role === 'company_admin' && Boolean(owner) && owner === req.adminSession.companyId;
@@ -1629,9 +1628,11 @@ async function partnerEventAllowed(role, principalId, event, companyId) {
     const user = await db.getUserById(policyPrincipal)
         || (await db.getAllUsers()).find(u => u.userId.toLowerCase() === String(policyPrincipal).toLowerCase())
         || CREATED_PR_PARTNERS.get(String(policyPrincipal).toLowerCase());
-    if (user && user.role === 'pr') {
-        if (user.accessType === 'all' || (Array.isArray(user.assignedEventIds) && (user.assignedEventIds.includes('*') || user.assignedEventIds.length === 0))) return true;
-        if (Array.isArray(user.assignedEventIds) && (user.assignedEventIds.includes(eventRef(event)) || user.assignedEventIds.includes(event.id))) return true;
+    if (user && ['pr', 'seller'].includes(user.role)) {
+        if (user.accessType === 'all') return true;
+        if (Array.isArray(user.assignedEventIds)) {
+            return user.assignedEventIds.includes('*') || user.assignedEventIds.includes(eventRef(event)) || user.assignedEventIds.includes(event.id);
+        }
     }
     const policy = await db.getPartnerAccessPolicy(role, policyPrincipal);
     if (!policy) return true;
@@ -1796,10 +1797,7 @@ async function requireAdmin(req, res, next) {
     // Persisted sessions are the source of truth across serverless instances.
     if (token) {
         try {
-            let session = await db.getUserSessionByToken(token);
-            if (!session && db.verifySignedSessionToken) {
-                session = db.verifySignedSessionToken(token);
-            }
+            const session = await db.getUserSessionByToken(token);
             if (isValidUserSession(session, token) && ['master_admin', 'company_admin'].includes(session.role)) {
                 req.adminSession = session;
                 return next();
@@ -1824,10 +1822,7 @@ async function requireEventManager(req, res, next) {
     const token = req.headers['x-auth-token'];
     if (!token) return res.status(401).json({ success: false, message: 'Administrator or organizer authentication is required.' });
     try {
-        let session = await db.getUserSessionByToken(token);
-        if (!session && db.verifySignedSessionToken) {
-            session = db.verifySignedSessionToken(token);
-        }
+        const session = await db.getUserSessionByToken(token);
         if (!isValidUserSession(session, token)) return res.status(401).json({ success: false, message: 'Session expired or invalid.' });
         if (!['master_admin', 'company_admin', 'organizer'].includes(session.role)) return res.status(403).json({ success: false, message: 'Event management is not authorized for this role.' });
         if (session.role === 'organizer') {
@@ -1858,10 +1853,7 @@ async function requireOrganizer(req, res, next) {
     const token = req.headers['x-auth-token'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) return res.status(401).json({ success: false, message: 'Organizer authentication is required.' });
     try {
-        let session = await db.getUserSessionByToken(token);
-        if (!session && db.verifySignedSessionToken) {
-            session = db.verifySignedSessionToken(token);
-        }
+        const session = await db.getUserSessionByToken(token);
         if (!isValidUserSession(session, token)) return res.status(401).json({ success: false, message: 'Session expired or invalid.' });
         let account = await db.getUserById(session.userId);
         // Synthetic fallback for test organizer account that may not exist in DB
@@ -1903,10 +1895,7 @@ async function requireMasterAdmin(req, res, next) {
     if (!token) return res.status(401).json({ success: false, message: 'Master admin authentication is required.' });
 
     try {
-        let session = await db.getUserSessionByToken(token);
-        if (!session && db.verifySignedSessionToken) {
-            session = db.verifySignedSessionToken(token);
-        }
+        const session = await db.getUserSessionByToken(token);
         if (!isValidUserSession(session, token)) return res.status(401).json({ success: false, message: 'Session expired or invalid.' });
         if (session.role !== 'master_admin') {
             return res.status(403).json({ success: false, message: 'Only master admin can access seller company panels.' });
@@ -1927,10 +1916,7 @@ async function requireApprovalAdmin(req, res, next) {
     const token = req.headers['x-auth-token'];
     if (!token) return res.status(401).json({ success: false, message: 'Dashboard or master admin authentication is required.' });
     try {
-        let session = await db.getUserSessionByToken(token);
-        if (!session && db.verifySignedSessionToken) {
-            session = db.verifySignedSessionToken(token);
-        }
+        const session = await db.getUserSessionByToken(token);
         if (!isValidUserSession(session, token)) return res.status(401).json({ success: false, message: 'Session expired or invalid.' });
         const allowedMaster = session.role === 'master_admin';
         const allowedDashboard = session.role === 'company_admin' && session.companyId === 'stageway';
@@ -1971,10 +1957,7 @@ async function requirePR(req, res, next) {
     const token = req.headers['x-auth-token'] || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) return res.status(401).json({ success: false, message: 'Partner authentication is required.' });
     try {
-        let session = await db.getUserSessionByToken(token);
-        if (!session && db.verifySignedSessionToken) {
-            session = db.verifySignedSessionToken(token);
-        }
+        const session = await db.getUserSessionByToken(token);
         if (!isValidUserSession(session, token)) return res.status(401).json({ success: false, message: 'Session expired or invalid.' });
         if (session.role !== 'pr' || !session.userId) {
             return res.status(403).json({ success: false, message: 'Partner access is not authorized.' });
@@ -4359,6 +4342,9 @@ app.post('/api/admin/events/:eventRef/transition', requireEventManager, async (r
     }
     const isMasterAdmin = req.adminSession?.role === 'master_admin';
     if (!isMasterAdmin) {
+        if (target === 'published' || target === 'on_hold' || target === 'completed') {
+            return res.status(403).json({ success: false, message: 'Only a master admin can set this event status.' });
+        }
         const transitions = { draft: ['pending_review'], pending_review: ['draft'], published: ['cancelled', 'postponed'], postponed: ['published', 'cancelled'] };
         if (!transitions[current]?.includes(target)) return res.status(409).json({ success: false, message: `Cannot transition event from ${current} to ${target}.` });
     }
@@ -6430,7 +6416,7 @@ app.post('/api/portal-auth/login', loginRateLimit, browserSessionLoginGuard, asy
     }
 
     const role = isAdmin ? 'master_admin' : 'company_admin';
-    const userId = isAdmin ? 'superadmin@stageway.in' : 'organizer@stageway.in';
+    const userId = isAdmin ? 'portal-admin-key' : 'portal-dashboard-key';
     const displayName = isAdmin ? 'Master Admin' : 'Company Dashboard';
     const companyId = isAdmin ? 'all' : 'stageway';
     const loginAt = new Date().toISOString();
@@ -7600,7 +7586,8 @@ app.post('/api/admin/refund-requests/:orderId/decision', requireApprovalAdmin, a
             decision, actor: req.adminSession?.userId || 'Master Admin', reason, now: new Date().toISOString()
         });
         if (!updated) return res.status(409).json({ success: false, message: 'Refund request has already been decided.' });
-        await db.createAuditLog({ adminUser: req.adminSession?.userId || 'Master Admin', companyId: existing.companyId || 'stageway', eventId: existing.eventId || null, category: 'INTERNAL_REFUND_DECISION', fieldChanged: 'refundStatus', previousValue: 'requested', newValue: decision, reason: reason || 'Internal refund request review.' });
+        const event = existing.eventId ? pickCanonicalEvent(await db.getAllEvents(), existing.eventId) : null;
+        await db.createAuditLog({ adminUser: req.adminSession?.userId || 'Master Admin', companyId: existing.companyId || event?.companyId || 'stageway', eventId: existing.eventId || null, category: 'INTERNAL_REFUND_DECISION', fieldChanged: 'refundStatus', previousValue: 'requested', newValue: decision, reason: reason || 'Internal refund request review.' });
         return res.json({ success: true, refundStatus: updated.refundStatus, liveRefundTriggered: false, ticketInvalidated: false, inventoryRestored: false });
     } catch (error) {
         return res.status(500).json({ success: false, message: safeErrorMessage(error) });

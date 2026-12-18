@@ -52,9 +52,12 @@ test('path-based admin, organizer, and booking routes serve the React app on dir
     }
 });
 
-test('existing seller, PR, scanner, marketplace, and ticket paths remain routed to the React app', () => {
-    for (const route of ['/seller', '/seller/orders', '/pr', '/pr/requests', '/scanner', '/scanner/check', '/events', '/events/synthetic-slug', '/view/synthetic-ticket']) {
+test('seller, PR, scanner, and legacy ticket paths remain routed to the React app while public events use Vibora', () => {
+    for (const route of ['/seller', '/seller/orders', '/pr', '/pr/requests', '/scanner', '/scanner/check', '/view/synthetic-ticket']) {
         assert.equal(rewriteFor(route), '/app.html', `${route} should resolve to the SPA entry`);
+    }
+    for (const route of ['/events', '/events/synthetic-slug']) {
+        assert.equal(rewriteFor(route), '/vibora-littx.html', `${route} should resolve to the Vibora marketplace`);
     }
 });
 

@@ -38,9 +38,15 @@ Object.assign(isolatedEnv, {
 
 const testFiles = fs.readdirSync(__dirname)
     .filter(name => name.endsWith('.test.js'))
+    .sort()
     .map(name => path.join(__dirname, name));
 
-const result = spawnSync(process.execPath, ['--test', '--test-reporter=spec', ...testFiles], {
+// Server tests intentionally exercise a shared mock datastore and session
+// registry. Running test files concurrently lets one suite revoke or replace
+// another suite's fixtures, turning deterministic authorization checks into
+// intermittent failures. Keep the isolated process, but execute files in a
+// stable serial order.
+const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', '--test-reporter=spec', ...testFiles], {
     cwd: path.resolve(__dirname, '..'),
     env: isolatedEnv,
     stdio: 'inherit',

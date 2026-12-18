@@ -1566,6 +1566,22 @@ const mockDb = {
                 allowReEntry: { enabled: false, lockedByMaster: false }
             },
             prSettings: { commissionType: 'PERCENTAGE', commissionValue: 10 }
+        },
+        {
+            companyId: 'littlane',
+            name: 'Littlane',
+            status: 'ACTIVE',
+            commercials: { feeType: 'PERCENTAGE', percentageFee: 5, fixedFeePerTicket: 0 },
+            razorpayConfig: { enabled: false, keyId: '', keySecret: '', webhookSecret: '', mode: 'TEST', lockedByMaster: false },
+            manualPaymentConfig: { enabled: true, allowedMethods: ['cash', 'bank_transfer', 'upi_manual'], approvalWorkflow: 'COMPANY_APPROVAL', lockedByMaster: false },
+            features: {
+                onlinePayments: { enabled: true, lockedByMaster: false }, manualPayments: { enabled: true, lockedByMaster: false },
+                prPortal: { enabled: true, lockedByMaster: false }, prSales: { enabled: true, lockedByMaster: false },
+                ticketTransfers: { enabled: false, lockedByMaster: false }, refunds: { enabled: false, lockedByMaster: false },
+                couponCodes: { enabled: true, lockedByMaster: false }, qrCheckIn: { enabled: true, lockedByMaster: false },
+                offlineScan: { enabled: false, lockedByMaster: false }, allowReEntry: { enabled: false, lockedByMaster: false }
+            },
+            prSettings: { commissionType: 'PERCENTAGE', commissionValue: 10 }
         }
     ],
     auditLogs: [],
@@ -2763,23 +2779,28 @@ module.exports = {
             for (const s of _mockUserSessions.values()) {
                 if (s.token === token) { session = s; break; }
             }
-        } else {
-            try {
-                session = await UserSession.findOne({ token }).lean();
-            } catch (_) {}
+            return session;
+        }
+        try {
+            session = await UserSession.findOne({ token }).lean();
+            // A reachable session store is authoritative. Do not resurrect a
+            // revoked or rotated session from its signed fallback token.
+            return session;
+        } catch (_) {
+            // A signed token is only a short continuity fallback when the
+            // durable session store is temporarily unavailable.
         }
         if (session) return session;
 
         // Stateless verification fallback: if a Vercel serverless cold-start or container switch occurs,
-        // recover session directly from the cryptographically signed token.
+        // recover session directly from the cryptographically signed token only
+        // while the durable session lookup could not be reached.
         const verified = verifySignedSessionToken(token);
         if (verified) {
-            _mockUserSessions.set(token, verified);
-            if (!useMock()) {
-                try {
-                    await UserSession.findOneAndUpdate({ token }, verified, { upsert: true }).catch(() => {});
-                } catch (_) {}
-            }
+            _mockUserSessions.set(verified.userId || token, verified);
+            try {
+                await UserSession.findOneAndUpdate({ token }, verified, { upsert: true }).catch(() => {});
+            } catch (_) {}
             return verified;
         }
         return null;
@@ -2788,8 +2809,9 @@ module.exports = {
     verifySignedSessionToken,
     setUserSession: async (userId, data) => {
         if (useMock()) {
-            _mockUserSessions.set(data.token || userId, { ...data, userId });
-            return data;
+            const session = { ...data, userId };
+            _mockUserSessions.set(userId, session);
+            return session;
         }
         return UserSession.findOneAndUpdate(
             { token: data.token },
@@ -2945,17 +2967,10 @@ module.exports = {
     purgeLegacyData: async () => purgeLegacyData(),
     getEventsForOrganizer: async (userId, companyId) => {
         if (useMock()) {
-            return [...new Set(_mockEvents.values())].filter(event => 
-                (Array.isArray(event.organizerUserIds) && event.organizerUserIds.includes(userId)) ||
-                (companyId && (event.companyId === companyId || event.organizerId === companyId))
-            );
+            return [...new Set(_mockEvents.values())]
+                .filter(event => Array.isArray(event.organizerUserIds) && event.organizerUserIds.includes(userId));
         }
-        const clauses = [{ organizerUserIds: userId }];
-        if (companyId) {
-            clauses.push({ companyId: companyId });
-            clauses.push({ organizerId: companyId });
-        }
-        return Event.find({ $or: clauses }).sort({ updatedAt: -1 }).lean();
+        return Event.find({ organizerUserIds: userId }).sort({ updatedAt: -1 }).lean();
     },
     saveEvent: async (eventData) => {
         const { _id: mongoId, ...eventFields } = eventData;
