@@ -234,6 +234,7 @@ test('OTP recovery ticket view and resend reject missing, wrong-purpose, wrong-t
         assert.equal(body.ticket.event, 'Phase 21 Ticket Event');
         assert.equal(body.ticket.venue, 'Synthetic Hall');
         assert.deepEqual(body.ticket.images, ['https://stageway.example.test/event-poster.png']);
+        assert.match(body.ticket.qrDataUrl, /^data:image\/png;base64,/);
         assert.match(viewed.headers.get('cache-control') || '', /no-store/);
     } finally {
         if (priorCookieMode === undefined) delete process.env.SESSION_COOKIE_AUTH_ENABLED; else process.env.SESSION_COOKIE_AUTH_ENABLED = priorCookieMode;

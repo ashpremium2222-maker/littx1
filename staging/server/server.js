@@ -2391,6 +2391,10 @@ app.post('/api/customer/bookings/ticket-view', recoveredTicketViewRateLimit, asy
         if (sale.disabledAt || !canDeliverSale(sale) || !isCountableTicketSale(sale)) return res.status(410).json({ success: false, message: 'This ticket is no longer active.' });
         const amount = await publicTicketAmount(sale);
         const eventRecord = await eventDetailsForSale(sale);
+        // This is the same QR image embedded in the issued PDF. It is only
+        // available after the caller proves possession of a short-lived,
+        // ticket-scoped view capability.
+        const qrDataUrl = await buildQrDataUrl(sale.ticketId);
         res.set('Cache-Control', 'private, no-store');
         res.set('Pragma', 'no-cache');
         return res.json({ success: true, ticket: {
@@ -2402,6 +2406,7 @@ app.post('/api/customer/bookings/ticket-view', recoveredTicketViewRateLimit, asy
             images: Array.isArray(eventRecord?.images) ? eventRecord.images : [],
             bannerUrl: Array.isArray(eventRecord?.images) ? eventRecord.images[0] || '' : '',
             ticketType: ticketTypeForSale(sale), amount, quantity: sale.quantity || 1,
+            qrDataUrl,
             status: sale.scannedAt ? 'scanned' : 'paid', scannedAt: sale.scannedAt,
             generatedAt: sale.generatedAt || sale.createdAt
         } });
