@@ -416,7 +416,7 @@ const { issueOtp, verifyOtp } = require('./booking-otp');
 const { issueCustomerTicketToken, verifyCustomerTicketToken } = require('./ticket-access');
 const { issueViboraSession, verifyViboraSession } = require('./vibora-auth');
 const { generateTicketId, buildTicketPdf: buildTicketPdfRaw, buildQrDataUrl, buildQrBuffer, TICKETS_DIR } = require('./ticket');
-const { sendTicketEmail: sendTicketEmailRaw, sendBookingRecoveryOtp, sendAccountSecurityOtp, sendEventInvitation, sendViboraProactiveMessage, hasConfiguredEmailDelivery } = require('./mailer');
+const { sendTicketEmail: sendTicketEmailRaw, sendBookingRecoveryOtp, sendAccountSecurityOtp, sendBrevoSmsOtp, sendEventInvitation, sendViboraProactiveMessage, hasConfiguredEmailDelivery } = require('./mailer');
 const { sendTicketWhatsApp, getWhatsAppConfigurationStatus } = require('./whatsapp-service');
 const {
     COOKIE_SESSION_MARKER,
@@ -4766,6 +4766,35 @@ function sanitizeCustomerPayload(customer) {
     };
 }
 
+async function deliverCustomerOtp({ email, phone, code, challengeId, purpose }) {
+    const emailConfigured = hasConfiguredEmailDelivery();
+    if (!emailConfigured) {
+        return {
+            ok: true,
+            otpIntegrationPending: true,
+            previewOtp: code,
+            message: 'OTP generated (Brevo API key not configured locally — use the preview code below).'
+        };
+    }
+    const emailResult = await sendAccountSecurityOtp({ to: email, code, challengeId, purpose });
+    let smsDelivered = false;
+    if (process.env.BREVO_API_KEY && process.env.BREVO_SMS_SENDER && phone) {
+        const smsResult = await sendBrevoSmsOtp({ to: phone, code }).catch(() => ({ success: false }));
+        smsDelivered = Boolean(smsResult?.success);
+    }
+    if (!emailResult?.success && !smsDelivered) {
+        return { ok: false, error: emailResult?.error || 'Could not deliver OTP via Brevo.' };
+    }
+    return {
+        ok: true,
+        otpIntegrationPending: false,
+        channel: smsDelivered ? 'email+sms' : 'email',
+        message: smsDelivered
+            ? `Verification code sent to ${email} and ${phone} via Brevo.`
+            : `Verification code sent to ${email} via Brevo.`
+    };
+}
+
 app.post('/api/customer/register/request-otp', bookingRecoveryRequestRateLimit, async (req, res) => {
     const name = String(req.body?.name || '').trim();
     const email = String(req.body?.email || '').trim().toLowerCase();
@@ -4792,9 +4821,9 @@ app.post('/api/customer/register/request-otp', bookingRecoveryRequestRateLimit, 
         if (!challenge.ok) {
             return res.status(429).json({ success: false, message: 'Too many OTP requests. Please wait a few minutes and try again.' });
         }
-        const otpIntegrationEnabled = process.env.OTP_INTEGRATION_ENABLED === 'true';
-        if (otpIntegrationEnabled && hasConfiguredEmailDelivery()) {
-            await sendAccountSecurityOtp({ to: email, code: challenge.deliveryCode, challengeId: challenge.challengeId, purpose: 'customer_register' }).catch(() => {});
+        const delivery = await deliverCustomerOtp({ email, phone, code: challenge.deliveryCode, challengeId: challenge.challengeId, purpose: 'customer_register' });
+        if (!delivery.ok) {
+            return res.status(503).json({ success: false, message: delivery.error || 'Could not send verification OTP.' });
         }
         res.set('Cache-Control', 'no-store');
         return res.json({
@@ -4803,11 +4832,9 @@ app.post('/api/customer/register/request-otp', bookingRecoveryRequestRateLimit, 
             expiresAt: challenge.expiresAt,
             phone,
             email,
-            otpIntegrationPending: !otpIntegrationEnabled,
-            ...(otpIntegrationEnabled ? {} : { previewOtp: challenge.deliveryCode }),
-            message: otpIntegrationEnabled
-                ? `Verification code sent to ${email} and ${phone}.`
-                : 'OTP generated (OTP SMS/Email integration pending — use the preview code below).'
+            otpIntegrationPending: delivery.otpIntegrationPending,
+            ...(delivery.previewOtp ? { previewOtp: delivery.previewOtp } : {}),
+            message: delivery.message
         });
     } catch (error) {
         return res.status(500).json({ success: false, message: safeErrorMessage(error) });
@@ -4892,9 +4919,9 @@ app.post('/api/customer/login/request-otp', bookingRecoveryRequestRateLimit, asy
         if (!challenge.ok) {
             return res.status(429).json({ success: false, message: 'Too many login OTP requests. Please wait and try again.' });
         }
-        const otpIntegrationEnabled = process.env.OTP_INTEGRATION_ENABLED === 'true';
-        if (otpIntegrationEnabled && hasConfiguredEmailDelivery()) {
-            await sendAccountSecurityOtp({ to: customer.email, code: challenge.deliveryCode, challengeId: challenge.challengeId, purpose: 'customer_login' }).catch(() => {});
+        const delivery = await deliverCustomerOtp({ email: customer.email, phone: customer.phone || '', code: challenge.deliveryCode, challengeId: challenge.challengeId, purpose: 'customer_login' });
+        if (!delivery.ok) {
+            return res.status(503).json({ success: false, message: delivery.error || 'Could not send login OTP.' });
         }
         res.set('Cache-Control', 'no-store');
         return res.json({
@@ -4903,9 +4930,9 @@ app.post('/api/customer/login/request-otp', bookingRecoveryRequestRateLimit, asy
             email: customer.email,
             phone: customer.phone || '',
             expiresAt: challenge.expiresAt,
-            otpIntegrationPending: !otpIntegrationEnabled,
-            ...(otpIntegrationEnabled ? {} : { previewOtp: challenge.deliveryCode }),
-            message: otpIntegrationEnabled ? 'Login OTP sent.' : 'OTP generated (OTP integration pending — use the preview code below).'
+            otpIntegrationPending: delivery.otpIntegrationPending,
+            ...(delivery.previewOtp ? { previewOtp: delivery.previewOtp } : {}),
+            message: delivery.message
         });
     } catch (error) {
         return res.status(500).json({ success: false, message: safeErrorMessage(error) });

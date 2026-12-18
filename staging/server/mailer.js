@@ -295,35 +295,102 @@ async function sendAccountSecurityOtp({ to, code, challengeId, purpose, expiresM
     if (!hasConfiguredEmailDelivery()) return { success: false, error: 'A real email delivery provider is not configured.' };
     try {
         const from = process.env.EMAIL_FROM || process.env.FROM_EMAIL || 'events@littx.com';
-        const action = purpose === 'organizer_activation' ? 'organizer account activation' : 'organizer application verification';
-        const subject = purpose === 'organizer_activation' ? 'Activate your Stageway organizer account' : 'Verify your Stageway organizer application';
-        let activationLink = '';
-        if (purpose === 'organizer_activation' && process.env.BASE_URL) {
-            try {
-                const base = new URL(process.env.BASE_URL);
-                const localHttp = process.env.NODE_ENV !== 'production' && base.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(base.hostname);
-                if ((base.protocol === 'https:' || localHttp) && !base.username && !base.password && !base.search && !base.hash) activationLink = `${base.origin}/organizer/activate`;
-            } catch (_) {}
+        const isCustomerPurpose = purpose === 'customer_register' || purpose === 'customer_login';
+        let subject;
+        let text;
+        let htmlContent = null;
+
+        if (isCustomerPurpose) {
+            const isRegister = purpose === 'customer_register';
+            subject = isRegister ? `Your Stageway verification code: ${code}` : `Your Stageway sign-in code: ${code}`;
+            text = `Your Stageway ${isRegister ? 'account verification' : 'sign-in'} code is ${code}. It expires in ${expiresMinutes} minutes and can be used once. If you did not request this, ignore this email.`;
+            htmlContent = `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px 24px;background:#0A0912;color:#F5F4F8;border-radius:16px;border:1px solid #26243A">
+              <div style="font-size:12px;font-weight:800;letter-spacing:0.12em;color:#D8FF3F;text-transform:uppercase;margin-bottom:8px">STAGEWAY</div>
+              <h2 style="margin:0 0 12px;font-size:22px;color:#FFFFFF">${isRegister ? 'Verify your Stageway account' : 'Sign in to Stageway'}</h2>
+              <p style="margin:0 0 20px;color:#B4B2C4;font-size:14px;line-height:1.5">Use the 6-digit verification code below to ${isRegister ? 'complete your account creation' : 'sign in to your account'}:</p>
+              <div style="padding:16px;background:#141320;border:1px dashed rgba(216,255,63,0.45);border-radius:12px;text-align:center;font-size:30px;font-weight:900;letter-spacing:0.28em;color:#D8FF3F;margin-bottom:20px">${code}</div>
+              <p style="margin:0;color:#9896A8;font-size:12.5px">This code expires in ${expiresMinutes} minutes and can only be used once. If you didn't request this, you can safely ignore this email.</p>
+            </div>`;
+        } else {
+            const action = purpose === 'organizer_activation' ? 'organizer account activation' : 'organizer application verification';
+            subject = purpose === 'organizer_activation' ? 'Activate your Stageway organizer account' : 'Verify your Stageway organizer application';
+            let activationLink = '';
+            if (purpose === 'organizer_activation' && process.env.BASE_URL) {
+                try {
+                    const base = new URL(process.env.BASE_URL);
+                    const localHttp = process.env.NODE_ENV !== 'production' && base.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(base.hostname);
+                    if ((base.protocol === 'https:' || localHttp) && !base.username && !base.password && !base.search && !base.hash) activationLink = `${base.origin}/organizer/activate`;
+                } catch (_) {}
+            }
+            text = `Challenge reference: ${challengeId}. Your ${action} code is ${code}. It expires in ${expiresMinutes} minutes and can be used once.${activationLink ? ` Activate your account at ${activationLink}.` : ' Open the organizer portal and choose Activate an approved account.'} If you did not request this, ignore this email.`;
         }
-        const text = `Challenge reference: ${challengeId}. Your ${action} code is ${code}. It expires in ${expiresMinutes} minutes and can be used once.${activationLink ? ` Activate your account at ${activationLink}.` : ' Open the organizer portal and choose Activate an approved account.'} If you did not request this, ignore this email.`;
+
         if (process.env.BREVO_API_KEY) {
             const [name, address] = from.includes('<') ? [from.replace(/<.*$/, '').replace(/"/g, '').trim() || 'Stageway', from.match(/<([^>]+)>/)?.[1]] : ['Stageway', from];
             if (!address) return { success: false, error: 'Email sender is not configured.' };
-            const payload = JSON.stringify({ sender: { name, email: address }, to: [{ email: to }], subject, textContent: text });
+            const bodyObj = { sender: { name, email: address }, to: [{ email: to }], subject, textContent: text };
+            if (htmlContent) bodyObj.htmlContent = htmlContent;
+            const payload = JSON.stringify(bodyObj);
             await new Promise((resolve, reject) => {
                 const request = require('https').request('https://api.brevo.com/v3/smtp/email', {
                     method: 'POST', headers: { accept: 'application/json', 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }
-                }, result => { result.resume(); result.on('end', () => result.statusCode >= 200 && result.statusCode < 300 ? resolve() : reject(new Error('Email provider rejected message.'))); });
+                }, result => {
+                    let body = '';
+                    result.on('data', chunk => { body += chunk; });
+                    result.on('end', () => {
+                        if (result.statusCode >= 200 && result.statusCode < 300) return resolve();
+                        console.error('[Mailer] Brevo OTP email rejected:', result.statusCode, body);
+                        return reject(new Error('Brevo rejected the verification email.'));
+                    });
+                });
                 request.on('error', reject); request.write(payload); request.end();
             });
         } else if (mgClient) {
-            await mgClient.messages.create(process.env.MAILGUN_DOMAIN, { from, to: [to], subject, text });
+            await mgClient.messages.create(process.env.MAILGUN_DOMAIN, { from, to: [to], subject, text, ...(htmlContent ? { html: htmlContent } : {}) });
         } else {
-            await (await getTransporter()).sendMail({ from, to, subject, text });
+            await (await getTransporter()).sendMail({ from, to, subject, text, ...(htmlContent ? { html: htmlContent } : {}) });
         }
         return { success: true };
-    } catch (_) {
-        return { success: false, error: 'Email delivery failed.' };
+    } catch (err) {
+        console.error('[Mailer] sendAccountSecurityOtp error:', err?.message || err);
+        return { success: false, error: err?.message || 'Email delivery failed.' };
+    }
+}
+
+async function sendBrevoSmsOtp({ to, code, expiresMinutes = 10 }) {
+    if (process.env.NODE_ENV === 'test') return { success: true, testOnly: true };
+    if (!process.env.BREVO_API_KEY || !process.env.BREVO_SMS_SENDER || !to) {
+        return { success: false, skipped: true };
+    }
+    try {
+        const recipient = String(to).replace(/[^\d+]/g, '');
+        if (!recipient) return { success: false, error: 'Invalid SMS recipient.' };
+        const payload = JSON.stringify({
+            sender: String(process.env.BREVO_SMS_SENDER).slice(0, 11),
+            recipient,
+            content: `Your Stageway verification code is ${code}. Valid for ${expiresMinutes} minutes.`,
+            type: 'transactional',
+        });
+        await new Promise((resolve, reject) => {
+            const request = require('https').request('https://api.brevo.com/v3/transactionalSMS/sms', {
+                method: 'POST',
+                headers: { accept: 'application/json', 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }
+            }, result => {
+                let body = '';
+                result.on('data', chunk => { body += chunk; });
+                result.on('end', () => {
+                    if (result.statusCode >= 200 && result.statusCode < 300) return resolve();
+                    console.warn('[Mailer] Brevo SMS OTP warning:', result.statusCode, body);
+                    return reject(new Error('Brevo SMS delivery failed.'));
+                });
+            });
+            request.on('error', reject);
+            request.write(payload);
+            request.end();
+        });
+        return { success: true };
+    } catch (err) {
+        return { success: false, error: err?.message || 'SMS delivery failed.' };
     }
 }
 
@@ -380,4 +447,4 @@ async function sendViboraProactiveMessage({ to, name, message, events = [] }) {
     } catch (_) { return { success: false, error: 'Vibora reminder delivery failed.' }; }
 }
 
-module.exports = { sendTicketEmail, sendBookingRecoveryOtp, sendAccountSecurityOtp, sendEventInvitation, sendViboraProactiveMessage, hasConfiguredEmailDelivery, renderTicketEmailContent, getTestMessageOutbox: () => process.env.NODE_ENV === 'test' ? testMessageOutbox : [] };
+module.exports = { sendTicketEmail, sendBookingRecoveryOtp, sendAccountSecurityOtp, sendBrevoSmsOtp, sendEventInvitation, sendViboraProactiveMessage, hasConfiguredEmailDelivery, renderTicketEmailContent, getTestMessageOutbox: () => process.env.NODE_ENV === 'test' ? testMessageOutbox : [] };
