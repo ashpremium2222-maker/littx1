@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { STAGEWAY_THEME } from '../organizer-portal/theme'
+import PortalLoginFrame from '../components/PortalLoginFrame'
 
 // ==================== TYPES ====================
 interface PRUser {
@@ -102,150 +103,21 @@ function LoginPage({ onLogin, themeMode, toggleTheme }: { onLogin: (user: PRUser
   }
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      background: STAGEWAY_THEME.canvasBg,
-      padding: '24px',
-      position: 'relative',
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    }}>
-      {/* Theme toggle top-right */}
-      <div style={{ position: 'absolute', top: 20, right: 20 }}>
-        <button
-          onClick={toggleTheme}
-          style={{
-            background: STAGEWAY_THEME.surface,
-            border: `1px solid ${STAGEWAY_THEME.borderMedium}`,
-            color: STAGEWAY_THEME.textSecondary,
-            padding: '8px 12px',
-            borderRadius: 8,
-            cursor: 'pointer',
-            fontSize: '0.85rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6
-          }}
-        >
-          {themeMode === 'dark' ? '☀️ Light' : '🌙 Dark'}
-        </button>
-      </div>
-
-      <div style={{
-        width: '100%',
-        maxWidth: 420,
-        background: STAGEWAY_THEME.surface,
-        border: `1px solid ${STAGEWAY_THEME.borderMedium}`,
-        borderRadius: 16,
-        padding: '36px 32px',
-        boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-      }}>
-        {/* Brand header */}
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '1.4rem', fontWeight: 800, letterSpacing: '0.04em', color: STAGEWAY_THEME.textPrimary }}>
-            STAGEWAY <span style={{ color: '#10A579' }}>●</span>
-          </div>
-          <div style={{ fontSize: '0.85rem', color: STAGEWAY_THEME.textSecondary, marginTop: 6, fontWeight: 500 }}>
-            PR Partner & Promoter Portal
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: 6, color: STAGEWAY_THEME.textSecondary, letterSpacing: '0.05em' }}>
-              PARTNER USERNAME
-            </label>
-            <input
-              type="text"
-              value={username}
-              onChange={e => setUsername(e.target.value)}
-              placeholder="e.g. partner1"
-              required
-              style={{
-                width: '100%',
-                background: STAGEWAY_THEME.inputBg,
-                border: `1px solid ${STAGEWAY_THEME.inputBorder}`,
-                padding: '12px 14px',
-                borderRadius: 8,
-                color: STAGEWAY_THEME.textPrimary,
-                fontSize: '0.95rem',
-                outline: 'none',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, marginBottom: 6, color: STAGEWAY_THEME.textSecondary, letterSpacing: '0.05em' }}>
-              PASSWORD
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              style={{
-                width: '100%',
-                background: STAGEWAY_THEME.inputBg,
-                border: `1px solid ${STAGEWAY_THEME.inputBorder}`,
-                padding: '12px 14px',
-                borderRadius: 8,
-                color: STAGEWAY_THEME.textPrimary,
-                fontSize: '0.95rem',
-                outline: 'none',
-                boxSizing: 'border-box'
-              }}
-            />
-          </div>
-
-          {error && (
-            <div style={{
-              color: '#f87171',
-              background: 'rgba(239,68,68,0.1)',
-              border: '1px solid rgba(239,68,68,0.25)',
-              padding: '10px 14px',
-              borderRadius: 8,
-              fontSize: '0.85rem',
-              fontWeight: 500,
-              textAlign: 'center'
-            }}>
-              {error}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%',
-              padding: '13px',
-              marginTop: 6,
-              background: '#10A579',
-              color: '#FFFFFF',
-              border: 'none',
-              borderRadius: 8,
-              fontWeight: 700,
-              fontSize: '0.95rem',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              opacity: loading ? 0.7 : 1,
-              transition: 'all 0.15s ease'
-            }}
-          >
-            {loading ? 'Authenticating…' : 'Sign In to Portal'}
-          </button>
-        </form>
-
-        <div style={{ marginTop: 24, padding: '12px 14px', background: STAGEWAY_THEME.light, borderRadius: 8, border: `1px solid ${STAGEWAY_THEME.borderLight}`, fontSize: '0.75rem', color: STAGEWAY_THEME.textMuted, textAlign: 'center' }}>
-          Authorized PR & Promoter access only. Credentials are provided by the event organizer.
-        </div>
-      </div>
-    </div>
+    <PortalLoginFrame portal="PR Partner Portal" description="Sign in with the partner account provided by your event organizer.">
+      <form className="portal-login-form" onSubmit={handleSubmit}>
+        <label className="portal-login-field"><span>Partner username</span>
+          <input name="pr-username" autoComplete="username" placeholder="Enter your username" required value={username} onChange={e => setUsername(e.target.value)} />
+        </label>
+        <label className="portal-login-field"><span>Password</span>
+          <input name="pr-password" type="password" autoComplete="current-password" placeholder="Enter your password" required value={password} onChange={e => setPassword(e.target.value)} />
+        </label>
+        {error && <div className="portal-login-error" role="alert">{error}</div>}
+        <button type="submit" className="portal-login-submit" disabled={loading}>{loading ? 'Authenticating…' : 'Sign in to portal'}</button>
+      </form>
+      <button type="button" className="portal-login-theme" onClick={toggleTheme}>{themeMode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}</button>
+    </PortalLoginFrame>
   )
 }
-
 // ==================== SELL / GENERATE TICKET MODAL ====================
 function SellTicketModal({
   prUser,
