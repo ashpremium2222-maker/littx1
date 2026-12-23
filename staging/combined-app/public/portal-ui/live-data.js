@@ -11,6 +11,7 @@
   const token = () => sessionStorage.getItem('littx_token') || localStorage.getItem('littx_token') || ''
   const headers = () => token() ? { 'x-auth-token': token() } : {}
   const live = { events: [], profile: null }
+  const loginUrl = () => portal === 'admin' ? '/admin' : portal === 'pr' ? '/pr' : '/organiser'
 
   // The supplied files ship with visual sample arrays. Never render them: live data
   // replaces them after authorization, and every untouched view stays empty instead.
@@ -71,8 +72,8 @@
   async function request(url, retry = true) {
     const response = await fetch(url, { headers: headers(), credentials: 'include', cache: 'no-store' })
     if (response.status === 401 && retry) {
-      await signIn()
-      return request(url, false)
+      window.location.replace(loginUrl())
+      throw new Error('Your session has ended. Please sign in again.')
     }
     const data = await response.json().catch(() => ({}))
     if (!response.ok || !data.success) throw new Error(data.message || `Live data is unavailable (${response.status}).`)
@@ -194,6 +195,10 @@
     if (announce && typeof toast === 'function') toast('Live Stageway data connected')
   }
 
+  if (!token()) {
+    window.location.replace(loginUrl())
+    return
+  }
   clearSampleData()
   showLoading()
   refresh().catch(error => { showLoading(error.message || 'Live data could not be loaded.'); if (typeof toast === 'function') toast(error.message || 'Live data could not be loaded.') })

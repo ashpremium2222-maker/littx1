@@ -68,35 +68,51 @@
     },
     {
       "source": "/admin",
+      "destination": "/portal-ui/login.html"
+    },
+    {
+      "source": "/admin/dashboard",
       "destination": "/portal-ui/admin.html"
     },
     {
       "source": "/admin/(.*)",
-      "destination": "/portal-ui/admin.html"
+      "destination": "/portal-ui/login.html"
     },
     {
       "source": "/organizer",
+      "destination": "/portal-ui/login.html"
+    },
+    {
+      "source": "/organizer/dashboard",
       "destination": "/portal-ui/organisers.html"
     },
     {
       "source": "/organizer/(.*)",
-      "destination": "/portal-ui/organisers.html"
+      "destination": "/portal-ui/login.html"
     },
     {
       "source": "/organise",
+      "destination": "/portal-ui/login.html"
+    },
+    {
+      "source": "/organise/dashboard",
       "destination": "/portal-ui/organisers.html"
     },
     {
       "source": "/organise/(.*)",
-      "destination": "/portal-ui/organisers.html"
+      "destination": "/portal-ui/login.html"
     },
     {
       "source": "/organiser",
+      "destination": "/portal-ui/login.html"
+    },
+    {
+      "source": "/organiser/dashboard",
       "destination": "/portal-ui/organisers.html"
     },
     {
       "source": "/organiser/(.*)",
-      "destination": "/portal-ui/organisers.html"
+      "destination": "/portal-ui/login.html"
     },
     {
       "source": "/bookings",
@@ -132,11 +148,15 @@
     },
     {
       "source": "/pr",
+      "destination": "/portal-ui/login.html"
+    },
+    {
+      "source": "/pr/dashboard",
       "destination": "/portal-ui/pr.html"
     },
     {
       "source": "/pr/(.*)",
-      "destination": "/portal-ui/pr.html"
+      "destination": "/portal-ui/login.html"
     },
     {
       "source": "/shadowbyash",
