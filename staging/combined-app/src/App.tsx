@@ -114,7 +114,8 @@ function MainAppShell() {
     return <LoginPage portal="admin" onLoginSuccess={handleLoginRedirect} brandTitle="ENTERPRISE ADMIN" accessHelpText="Sign in with your Master Admin account or Access Key." />
   }
 
-  if (path.startsWith('/organizer')) {
+  // Accept the short British-English portal URL as well as the existing organizer route.
+  if (path.startsWith('/organizer') || path.startsWith('/organise')) {
     if (userSession?.role === 'organizer' && userSession.portalScope === 'organizer') return <OrganizerPortal onLogout={() => {
       sessionStorage.removeItem('littx_user')
       sessionStorage.removeItem('littx_token')
