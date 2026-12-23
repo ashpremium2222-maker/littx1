@@ -6706,14 +6706,13 @@ app.post('/api/portal-auth/login', loginRateLimit, browserSessionLoginGuard, asy
     // Master admins may sign in with either the dedicated portal key or the
     // existing ADMIN_KEY already accepted by requireMasterAdmin. This keeps
     // the Solver login compatible with both established admin credentials.
-    const isMasterPassword = safeStringEqual(password, 'Stageway@2026!')
-        || safeStringEqual(password, 'littx-master-2026')
-        || (process.env.MASTER_PASS && safeStringEqual(password, process.env.MASTER_PASS));
+    const isMasterPassword = Boolean(process.env.PORTAL_ADMIN_KEY
+        && safeStringEqual(password, process.env.PORTAL_ADMIN_KEY));
     const isDashboardPassword = safeStringEqual(password, 'Organizer@2026!')
         || (process.env.ORGANIZER_PASS && safeStringEqual(password, process.env.ORGANIZER_PASS));
 
     const expectedKeys = isAdmin
-        ? [process.env.PORTAL_ADMIN_KEY, process.env.ADMIN_KEY].filter(Boolean)
+        ? []
         : [process.env.PORTAL_DASHBOARD_KEY].filter(Boolean);
 
     const isKeyMatch = expectedKeys.some(expected => safeStringEqual(password, expected))

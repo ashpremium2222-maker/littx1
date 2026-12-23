@@ -37,8 +37,8 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
       let data: any = null
       let ok = false
 
-      // If username provided (organizer or admin with email/username), try /api/auth/login first
-      if (username.trim()) {
+      // Organizer accounts use individual credentials. Admin portal uses its server-side key.
+      if (!isMasterAdmin && username.trim()) {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -95,13 +95,13 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
   return (
     <PortalLoginFrame portal={brandTitle || `Stageway ${portalTitle}`} description={accessHelpText || (isMasterAdmin ? 'Sign in to manage the platform.' : 'Sign in to your authorized workspace.')}>
       <form className="portal-login-form" onSubmit={handleLogin}>
-        {(isOrganizer || isMasterAdmin) && <label className="portal-login-field">
-          <span>{isMasterAdmin ? 'Admin account email / ID' : 'Account email / ID'}</span>
+        {isOrganizer && <label className="portal-login-field">
+          <span>Account email / ID</span>
           <input name="account-username" autoComplete="username" autoFocus value={username} onChange={e => setUsername(e.target.value)} placeholder="Enter your account email or ID" />
         </label>}
         <label className="portal-login-field">
-          <span>{isMasterAdmin ? 'Password or access key' : isOrganizer ? 'Password' : 'Access key'}</span>
-          <input type="password" name="account-password" autoComplete="current-password" autoFocus={!isOrganizer && !isMasterAdmin} required value={password} onChange={e => setPassword(e.target.value)} placeholder={isMasterAdmin ? 'Enter password or access key' : 'Enter your password'} />
+          <span>{isMasterAdmin ? 'Admin access key' : isOrganizer ? 'Password' : 'Access key'}</span>
+          <input type="password" name="account-password" autoComplete="current-password" autoFocus={!isOrganizer} required value={password} onChange={e => setPassword(e.target.value)} placeholder={isMasterAdmin ? 'Enter admin access key' : 'Enter your password'} />
         </label>
         {error && <div className="portal-login-error" role="alert">{error}</div>}
         <button className="portal-login-submit" type="submit" disabled={loading}>{loading ? 'Authenticating…' : 'Sign in to portal'}</button>
