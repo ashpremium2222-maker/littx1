@@ -68,19 +68,35 @@
     },
     {
       "source": "/admin",
-      "destination": "/app.html"
+      "destination": "/portal-ui/admin.html"
     },
     {
       "source": "/admin/(.*)",
-      "destination": "/app.html"
+      "destination": "/portal-ui/admin.html"
     },
     {
       "source": "/organizer",
-      "destination": "/app.html"
+      "destination": "/portal-ui/organisers.html"
     },
     {
       "source": "/organizer/(.*)",
-      "destination": "/app.html"
+      "destination": "/portal-ui/organisers.html"
+    },
+    {
+      "source": "/organise",
+      "destination": "/portal-ui/organisers.html"
+    },
+    {
+      "source": "/organise/(.*)",
+      "destination": "/portal-ui/organisers.html"
+    },
+    {
+      "source": "/organiser",
+      "destination": "/portal-ui/organisers.html"
+    },
+    {
+      "source": "/organiser/(.*)",
+      "destination": "/portal-ui/organisers.html"
     },
     {
       "source": "/bookings",
@@ -116,11 +132,11 @@
     },
     {
       "source": "/pr",
-      "destination": "/app.html"
+      "destination": "/portal-ui/pr.html"
     },
     {
       "source": "/pr/(.*)",
-      "destination": "/app.html"
+      "destination": "/portal-ui/pr.html"
     },
     {
       "source": "/shadowbyash",
