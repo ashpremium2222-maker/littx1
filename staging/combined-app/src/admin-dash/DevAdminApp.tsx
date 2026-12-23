@@ -38,7 +38,6 @@ import MasterCompaniesTable from './pages/MasterCompaniesTable'
 import MasterSystemSettings from './pages/MasterSystemSettings'
 import OrganisersPanel from './pages/OrganisersPanel'
 import DashboardSaleVisibility from './pages/DashboardSaleVisibility'
-import PortalExperienceHeader from '../components/PortalExperienceHeader'
 
 type Page =
   | 'dashboard'
@@ -638,7 +637,7 @@ export default function App({ isPresentation = false, isManager = false }: AppPr
   const currentPageObj = navItems.find((n) => n.id === page)
 
   return (
-    <div className={`app-canvas vibe-portal vibe-admin ${dark ? '' : 'theme-light'}`} data-theme={dark ? 'dark' : 'light'}>
+    <div className={`app-canvas vibe-portal vibe-admin portal-template-admin ${dark ? '' : 'theme-light'}`} data-theme={dark ? 'dark' : 'light'}>
       {/* Sidebar Rail */}
       <aside className="rail">
         <div className="rail-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px 18px', borderBottom: '1px solid var(--line)', marginBottom: 14 }}>
@@ -805,18 +804,14 @@ export default function App({ isPresentation = false, isManager = false }: AppPr
 
       {/* Main Page Content */}
       <main className="content fade-in-up">
-        <PortalExperienceHeader
-          kind="admin"
-          eyebrow={`MASTER CONTROL / ${currentPageObj?.label || 'Dashboard'}`}
-          title={currentPageObj?.label || 'Ticket network, live.'}
-          description="A command layer for the same event journey your audience sees—from discovery and checkout through admission, settlement and support."
-          actionLabel="Issue a ticket"
-          onAction={() => setShowManualModal(true)}
-          primaryMetric={String(ticketedSales.length).padStart(2, '0')}
-          primaryMetricLabel="ticketed orders in network"
-          secondaryMetric={testMode ? 'TEST' : 'LIVE'}
-          secondaryMetricLabel="payment environment"
-        />
+        <section className="portal-template-heading" aria-label="Current workspace">
+          <div>
+            <span>MASTER CONTROL / {currentPageObj?.label || 'DASHBOARD'}</span>
+            <h1>{currentPageObj?.label || 'Platform overview'}</h1>
+            <p>Live network performance, approvals and operations in one workspace.</p>
+          </div>
+          <button className="portal-template-action" onClick={() => setShowManualModal(true)}>+ Issue ticket</button>
+        </section>
         <PageErrorBoundary>{renderPage(page)}</PageErrorBoundary>
       </main>
 

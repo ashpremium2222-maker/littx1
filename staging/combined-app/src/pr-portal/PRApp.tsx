@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { STAGEWAY_THEME } from '../organizer-portal/theme'
-import PortalExperienceHeader from '../components/PortalExperienceHeader'
 
 // ==================== TYPES ====================
 interface PRUser {
@@ -946,7 +945,7 @@ function PRDashboard({
   })
 
   return (
-    <div className="vibe-portal vibe-pr" data-theme={themeMode} style={{
+    <div className="vibe-portal vibe-pr portal-template-pr" data-theme={themeMode} style={{
       minHeight: '100vh',
       background: STAGEWAY_THEME.canvasBg,
       color: STAGEWAY_THEME.textPrimary,
@@ -1027,6 +1026,7 @@ function PRDashboard({
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key as any)}
+              className={activeTab === tab.key ? 'is-active' : ''}
               style={{
                 background: activeTab === tab.key ? STAGEWAY_THEME.light : 'transparent',
                 color: activeTab === tab.key ? STAGEWAY_THEME.textPrimary : STAGEWAY_THEME.textMuted,
@@ -1136,18 +1136,14 @@ function PRDashboard({
 
       {/* Main Container */}
       <main className="vibe-pr-dashboard" style={{ flex: 1, padding: '24px 32px', maxWidth: 1300, width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>
-        <PortalExperienceHeader
-          kind="pr"
-          eyebrow={`${prUser.displayName} / ${activeTab === 'overview' ? 'Performance desk' : activeTab}`}
-          title={events[0]?.name || 'Turn your crowd into a sell-out.'}
-          description="Share, sell and issue passes with the same speed and clarity as the ticket-buying experience your guests use."
-          actionLabel="Issue a pass"
-          onAction={() => setShowSell(true)}
-          primaryMetric={String(totalSold).padStart(2, '0')}
-          primaryMetricLabel="passes attributed to you"
-          secondaryMetric={`₹${totalRevenue.toLocaleString()}`}
-          secondaryMetricLabel="verified sales value"
-        />
+        <section className="portal-template-heading">
+          <div>
+            <span>PR DESK / {activeTab.toUpperCase()}</span>
+            <h1>{activeTab === 'overview' ? 'Your performance desk' : activeTab === 'sales' ? 'Sales history' : 'Assigned events'}</h1>
+            <p>Share, sell and issue verified passes for your assigned events.</p>
+          </div>
+          <button className="portal-template-action" onClick={() => { setSellModalEventId(undefined); setShowSell(true) }}>+ Sell ticket</button>
+        </section>
         {/* KPI Row (always visible across tabs) */}
         <div className="vibe-pr-kpis" style={{
           display: 'grid',

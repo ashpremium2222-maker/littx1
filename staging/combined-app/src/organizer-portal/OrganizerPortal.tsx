@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { OrganizerCategory, OrganizerEvent, OrganizerProfile, OrganizerTab } from './types'
 import { STAGEWAY_THEME } from './theme'
-import PortalExperienceHeader from '../components/PortalExperienceHeader'
 import OverviewTab from './tabs/OverviewTab'
 import EventsTab from './tabs/EventsTab'
 import TicketTiersTab from './tabs/TicketTiersTab'
@@ -401,7 +400,7 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
 
   return (
     <div
-      className="vibe-portal vibe-organizer"
+      className="vibe-portal vibe-organizer portal-template-organizer"
       data-theme={themeMode}
       style={{
         display: 'flex',
@@ -487,6 +486,7 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
+                  className={active ? 'is-active' : ''}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -736,19 +736,14 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
 
         {/* TAB BODY */}
         <main className="vibe-main" style={{ padding: '24px clamp(16px, 3vw, 36px)', flex: 1, minHeight: 0, background: STAGEWAY_THEME.light }}>
-          <PortalExperienceHeader
-            kind="organizer"
-            eyebrow={`${profile.organizationName || displayName} / ${navItems.find(i => i.id === activeTab)?.label || 'Overview'}`}
-            title={events[0]?.name || 'Build the next sell-out.'}
-            description="Your event desk now moves like the audience-facing ticket experience: every sale, tier and gate moment stays in one live control flow."
-            actionLabel="Create an event"
-            onAction={() => setShowCreateModal(true)}
-            posterUrl={events[0]?.images?.[0]}
-            primaryMetric={`₹${events.reduce((sum, event) => sum + (event.sales.verifiedRevenue || 0), 0).toLocaleString()}`}
-            primaryMetricLabel="verified event revenue"
-            secondaryMetric={String(events.length).padStart(2, '0')}
-            secondaryMetricLabel="productions in view"
-          />
+          <section className="portal-template-heading">
+            <div>
+              <span>ORGANIZER SPACE / {navItems.find(i => i.id === activeTab)?.label || 'OVERVIEW'}</span>
+              <h1>{navItems.find(i => i.id === activeTab)?.label || 'Overview'}</h1>
+              <p>{profile.organizationName || displayName} · {events.length} production{events.length === 1 ? '' : 's'} in your workspace.</p>
+            </div>
+            <button className="portal-template-action" onClick={() => setShowCreateModal(true)}>+ Create event</button>
+          </section>
           {activeTab === 'overview' && (
             <OverviewTab
               events={events}
