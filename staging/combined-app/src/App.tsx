@@ -111,7 +111,7 @@ function MainAppShell() {
     if (userSession?.role === 'master_admin') {
       return <DevAdminApp isPresentation={false} />
     }
-    return <LoginPage portal="admin" onLoginSuccess={handleLoginRedirect} brandTitle="ENTERPRISE ADMIN" accessHelpText="Sign in with your Master Admin account or Access Key." />
+    return <LoginPage portal="admin" onLoginSuccess={handleLoginRedirect} brandTitle="ENTERPRISE ADMIN" accessHelpText="Enter your Master Access Key to open platform control." />
   }
 
   // Accept the short British-English portal URL as well as the existing organizer route.

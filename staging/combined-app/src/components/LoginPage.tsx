@@ -36,8 +36,8 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
       let data: any = null
       let ok = false
 
-      // If username provided (organizer or admin with email/username), try /api/auth/login first
-      if (username.trim()) {
+      // Master-admin access is deliberately key-only. Organizer accounts keep their own ID/password flow.
+      if (!isMasterAdmin && username.trim()) {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -175,15 +175,15 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
         )}
 
         <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {(isOrganizer || isMasterAdmin) && (
+          {isOrganizer && (
             <div>
               <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#9CA3AF', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {isMasterAdmin ? 'Admin Account Email / ID' : 'Account Email / ID'}
+                Account Email / ID
               </label>
               <input
                 type="text"
                 name="account-username"
-                placeholder={isMasterAdmin ? "superadmin@stageway.in" : "organizer@stageway.in"}
+                placeholder="organizer@stageway.in"
                 value={username}
                 onChange={event => setUsername(event.target.value)}
                 autoComplete="username"
@@ -209,18 +209,18 @@ export default function LoginPage({ portal, onLoginSuccess, brandTitle, accessHe
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <label style={{ fontSize: 11, fontWeight: 700, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {isMasterAdmin ? 'Password or Access Key' : isOrganizer ? 'Password' : 'Access Key'}
+                {isMasterAdmin ? 'Master Access Key' : isOrganizer ? 'Password' : 'Access Key'}
               </label>
             </div>
             <input
               type="password"
               name="account-password"
-              placeholder={isMasterAdmin ? "Enter password or access key" : "Enter password"}
+              placeholder={isMasterAdmin ? "Enter master access key" : "Enter password"}
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
-              autoFocus={!isOrganizer && !isMasterAdmin}
-              autoComplete="current-password"
+              autoFocus={!isOrganizer || isMasterAdmin}
+              autoComplete={isMasterAdmin ? 'off' : 'current-password'}
               style={{
                 width: '100%',
                 background: '#161920',
