@@ -65,5 +65,5 @@ if(b.classList.contains('btn')){const s=document.createElement('span'),r=b.getBo
 if(b.dataset.g){g=+b.dataset.g;p=+b.dataset.p;shut();view()}else if(b.classList.contains('f')){document.querySelectorAll('.f').forEach(x=>x.classList.toggle('on',x==b));filter()}
 
 else if(b.id=='x')shut();else if(b.id=='main'){[g,p]=C.go;view()}else if(b.dataset.say)toast(b.dataset.say)});
-$('#q').addEventListener('input',filter);addEventListener('keydown',e=>{if(e.key=='Escape')shut();if((e.ctrlKey||e.metaKey)&&e.key=='k'){e.preventDefault();$('#q').focus()}});view();
+$('#q').addEventListener('input',filter);addEventListener('keydown',e=>{if(e.key=='Escape')shut();if((e.ctrlKey||e.metaKey)&&e.key=='k'){e.preventDefault();$('#q').focus()}});
 </script><script src="/portal-ui/live-data.js"></script></body></html>
