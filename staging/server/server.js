@@ -4825,13 +4825,19 @@ app.get('/api/vibora/bookings', requireViboraIdentity, async (req, res) => {
 
 app.post('/api/vibora/auth/request', viboraIdentityRequestRateLimit, async (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase();
+    const customerAudience = req.body?.audience === 'customer';
+    const mode = req.body?.mode === 'signup' ? 'signup' : 'login';
+    const name = String(req.body?.name || '').trim();
     const secret = process.env.BOOKING_OTP_SECRET;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    if (customerAudience && mode === 'signup' && (name.length < 1 || name.length > 48)) return res.status(400).json({ success: false, message: 'Enter your name (1–48 characters).' });
     if (process.env.NODE_ENV === 'test' || !secret || secret.length < 32 || !hasConfiguredEmailDelivery()) return res.status(503).json({ success: false, message: 'Stageway email verification is not configured yet.' });
     try {
-        const challenge = await issueOtp({ subject: email, purpose: 'vibora_identity', secret, db });
+        if (customerAudience && mode === 'signup' && await db.ViboraProfile.exists({ email })) return res.status(409).json({ success: false, message: 'An account already exists for this email. Choose Log in instead.' });
+        const purpose = customerAudience ? `vibora_customer_${mode}` : 'vibora_identity';
+        const challenge = await issueOtp({ subject: email, purpose, secret, db });
         if (!challenge.ok) return res.status(429).json({ success: false, message: 'Too many verification emails. Try again later.' });
-        const delivered = await sendBookingRecoveryOtp({ to: email, code: challenge.deliveryCode, purpose: 'vibora_identity' });
+        const delivered = await sendBookingRecoveryOtp({ to: email, code: challenge.deliveryCode, purpose });
         if (!delivered.success) return res.status(503).json({ success: false, message: 'The verification email could not be sent.' });
         res.set('Cache-Control', 'no-store');
         return res.json({ success: true, challengeId: challenge.challengeId, expiresAt: challenge.expiresAt });
@@ -4841,20 +4847,38 @@ app.post('/api/vibora/auth/request', viboraIdentityRequestRateLimit, async (req,
 app.post('/api/vibora/auth/verify', viboraIdentityVerifyRateLimit, async (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const name = String(req.body?.name || '').trim().slice(0, 48) || email.split('@')[0].slice(0, 48);
+    const customerAudience = req.body?.audience === 'customer';
+    const mode = req.body?.mode === 'signup' ? 'signup' : 'login';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const secret = process.env.BOOKING_OTP_SECRET;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ success: false, message: 'Email verification failed.' });
+    if (customerAudience && mode === 'signup' && (name.length < 1 || name.length > 48 || password.length < 8 || password.length > 128)) return res.status(400).json({ success: false, message: 'Enter your name and a password between 8 and 128 characters.' });
     try {
-        const verified = await verifyOtp({ subject: email, purpose: 'vibora_identity', challengeId: String(req.body?.challengeId || ''), code: String(req.body?.code || ''), secret, db });
+        const purpose = customerAudience ? `vibora_customer_${mode}` : 'vibora_identity';
+        const verified = await verifyOtp({ subject: email, purpose, challengeId: String(req.body?.challengeId || ''), code: String(req.body?.code || ''), secret, db });
         if (!verified.ok) return res.status(401).json({ success: false, message: 'That code is invalid or expired. Request another one.' });
         let profile = await db.ViboraProfile.findOne({ email }).lean();
-        if (!profile) {
+        let newBuyer = false;
+        if (customerAudience && mode === 'signup') {
+            if (profile) return res.status(409).json({ success: false, message: 'An account already exists for this email. Choose Log in instead.' });
+            try {
+                profile = await db.ViboraProfile.create({ email, viboraId: `VIB-${crypto.randomBytes(5).toString('hex').toUpperCase()}`, displayName: name, passwordHash: hashPassword(password), sessionVersion: 1 });
+                profile = profile.toObject ? profile.toObject() : profile;
+                newBuyer = true;
+            } catch (createError) {
+                if (createError?.code === 11000) return res.status(409).json({ success: false, message: 'An account already exists for this email. Choose Log in instead.' });
+                throw createError;
+            }
+        } else if (customerAudience && !profile) {
+            return res.status(401).json({ success: false, message: 'No Stageway account was found for this email. Choose Create account instead.' });
+        } else if (!profile) {
             profile = await db.ViboraProfile.create({ email, viboraId: `VIB-${crypto.randomBytes(5).toString('hex').toUpperCase()}`, displayName: name, sessionVersion: 1 });
             profile = profile.toObject ? profile.toObject() : profile;
         }
         const token = issueViboraSession({ email, sessionVersion: profile.sessionVersion || 1, secret });
         if (!token) return res.status(503).json({ success: false, message: 'Stageway sign-in is not configured.' });
         res.set('Cache-Control', 'no-store');
-        return res.json({ success: true, token, profile: publicViboraProfile(profile, true) });
+        return res.json({ success: true, token, profile: publicViboraProfile(profile, true), newBuyer });
     } catch (_) { return res.status(503).json({ success: false, message: 'Stageway profile storage is temporarily unavailable.' }); }
 });
 

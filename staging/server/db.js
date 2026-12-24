@@ -521,6 +521,7 @@ const ViboraProfileSchema = new mongoose.Schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     viboraId: { type: String, required: true, unique: true },
     displayName: { type: String, required: true, maxlength: 48 },
+    passwordHash: { type: String, default: '', select: false },
     avatarUrl: { type: String, default: '', maxlength: 500 },
     bio: { type: String, default: '', maxlength: 180 },
     city: { type: String, default: '', maxlength: 80 },
@@ -641,7 +642,7 @@ const CheckoutRequest = mongoose.model('CheckoutRequest', CheckoutRequestSchema)
 const OtpChallengeSchema = new mongoose.Schema({
     challengeId: { type: String, required: true, unique: true },
     subjectHash: { type: String, required: true },
-    purpose: { type: String, enum: ['booking_recovery', 'refund_request', 'organizer_application', 'organizer_activation', 'vibora_identity'], required: true },
+    purpose: { type: String, enum: ['booking_recovery', 'refund_request', 'organizer_application', 'organizer_activation', 'vibora_identity', 'vibora_customer_login', 'vibora_customer_signup'], required: true },
     codeHash: { type: String, required: true },
     attempts: { type: Number, default: 0 },
     createdAt: { type: Date, default: Date.now },

@@ -258,9 +258,9 @@ async function sendBookingRecoveryOtp({ to, code, expiresMinutes = 10, purpose =
     if (!hasConfiguredEmailDelivery()) return { success: false, error: 'A real email delivery provider is not configured.' };
     try {
             const from = process.env.EMAIL_FROM || process.env.FROM_EMAIL || 'events@littx.com';
-        const viboraIdentity = purpose === 'vibora_identity';
-        const subject = viboraIdentity ? 'Your LITTX Vibora verification code' : 'Your Stageway booking recovery code';
-        const text = `${viboraIdentity ? 'Your Vibora sign-in code' : 'Your booking recovery code'} is ${code}. It expires in ${expiresMinutes} minutes and can be used once. If you did not request this code, you can ignore this email.`;
+        const viboraIdentity = purpose.startsWith('vibora_');
+        const subject = viboraIdentity ? 'Your Stageway verification code' : 'Your Stageway booking recovery code';
+        const text = `${viboraIdentity ? 'Your Stageway verification code' : 'Your booking recovery code'} is ${code}. It expires in ${expiresMinutes} minutes and can be used once. If you did not request this code, you can ignore this email.`;
         if (process.env.BREVO_API_KEY) {
             const from = process.env.EMAIL_FROM || process.env.FROM_EMAIL || 'events@littx.com';
             const [name, address] = from.includes('<') ? [from.replace(/<.*$/, '').replace(/"/g, '').trim() || 'Stageway', from.match(/<([^>]+)>/)?.[1]] : ['Stageway', from];
