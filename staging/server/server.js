@@ -6434,7 +6434,8 @@ function googleOAuthCookieDomain(req) {
     // Stageway is reachable with and without www. OAuth begins on whichever
     // host the buyer opened, but Google always returns to the canonical www
     // callback. A parent-domain cookie keeps the signed state intact.
-    const host = String(req.headers.host || '').toLowerCase().split(':')[0];
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const host = rawHost.toLowerCase().split(':')[0];
     return host === 'stageway.in' || host === 'www.stageway.in' ? '.stageway.in' : undefined;
 }
 
@@ -6541,16 +6542,26 @@ app.get('/api/auth/google/callback', async (req, res) => {
         const displayName = String(identity.name || email.split('@')[0]).trim().slice(0, 48) || 'Stageway guest';
         const picture = /^https:\/\//i.test(String(identity.picture || '')) ? String(identity.picture).slice(0, 500) : '';
         let profile = await db.ViboraProfile.findOne({ email }).lean();
-        const createdBuyerProfile = !profile;
+        let createdBuyerProfile = false;
         if (!profile) {
-            profile = await db.ViboraProfile.create({
-                email,
-                viboraId: `VIB-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,
-                displayName,
-                avatarUrl: picture,
-                sessionVersion: 1
-            });
-            profile = profile.toObject ? profile.toObject() : profile;
+            try {
+                profile = await db.ViboraProfile.create({
+                    email,
+                    viboraId: `VIB-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,
+                    displayName,
+                    avatarUrl: picture,
+                    sessionVersion: 1
+                });
+                profile = profile.toObject ? profile.toObject() : profile;
+                createdBuyerProfile = true;
+            } catch (createError) {
+                if (createError && createError.code === 11000) {
+                    profile = await db.ViboraProfile.findOne({ email }).lean();
+                    if (!profile) throw createError;
+                } else {
+                    throw createError;
+                }
+            }
         }
         const token = issueViboraSession({ email, sessionVersion: profile.sessionVersion || 1, secret: process.env.BOOKING_OTP_SECRET });
         if (!token) throw new Error('Stageway sign-in is not configured.');
