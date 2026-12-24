@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Stageway login</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0912;--tx:#F5F2EA;--mut:rgba(245,242,234,.58);--ln:rgba(245,242,234,.13);--lime:#D8FF3F}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--tx);font:15px/1.55 Inter,system-ui,sans-serif;display:grid;grid-template-columns:1.15fr 1fr;height:100dvh;overflow:hidden}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--lime);outline-offset:3px}[hidden]{display:none!important}
+.wall{position:relative;overflow:hidden;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:0 14px}
+.col{display:flex;flex-direction:column;animation:roll 46s linear infinite}.col:nth-child(2){animation-direction:reverse;animation-duration:58s}.col:nth-child(3){animation-duration:52s}
+.poster{height:300px;flex:none;margin-bottom:14px;border-radius:22px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;position:relative;overflow:hidden;border:1px solid var(--ln);font:800 clamp(16px,1.9vw,28px)/1.15 Unbounded,sans-serif;background:radial-gradient(circle at var(--p),var(--a),transparent 62%),linear-gradient(160deg,var(--b),#0A0912)}
+.poster>*{position:relative;z-index:1}.poster small{font:600 11px Inter,sans-serif;opacity:.8}.poster em{align-self:flex-start;font:600 11px Inter,sans-serif;font-style:normal;background:#F5F2EA;color:#0A0912;border-radius:99px;padding:3px 10px}
+.poster i{position:absolute;z-index:0;inset:14px 14px 42%;opacity:.75}
+.k0 i{background:repeating-radial-gradient(circle,transparent 0 13px,var(--a) 14px 16px)}
+.k1 i{background:repeating-linear-gradient(90deg,var(--a) 0 7px,transparent 7px 16px);clip-path:polygon(0 100%,0 60%,10% 60%,10% 30%,22% 30%,22% 75%,36% 75%,36% 5%,50% 5%,50% 50%,64% 50%,64% 20%,78% 20%,78% 65%,90% 65%,90% 40%,100% 40%,100% 100%)}
+.k2 i{inset:-30% -20% 30%;background:conic-gradient(from 150deg at 50% 0,transparent,var(--a) 8deg,transparent 18deg 30deg,#F5F2EA88 36deg,transparent 46deg 55deg,var(--a) 60deg,transparent 72deg)}
+.k3 i{background:radial-gradient(var(--a) 35%,transparent 38%) 0 0/24px 24px;-webkit-mask:radial-gradient(#000,transparent 72%)}
+.wall::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0A0912 2%,transparent 45%),linear-gradient(90deg,transparent 65%,#0A0912)}
+main{display:flex;flex-direction:column;justify-content:center;width:100%;max-width:440px;margin:auto;padding:32px;max-height:100dvh;overflow:auto}
+.logo{font:600 22px Unbounded,sans-serif;letter-spacing:-1px;margin-bottom:38px}.logo i{font-style:normal;color:var(--lime)}
+h1{font:800 clamp(28px,3.2vw,40px)/1.18 Unbounded,sans-serif;letter-spacing:-1px}.sub{color:var(--mut);margin:12px 0 28px}
+.step{animation:in .6s cubic-bezier(.2,.8,.2,1) both}
+.btn{width:100%;min-height:52px;border:0;border-radius:16px;font-weight:600;transition:transform .2s,filter .2s}.btn:hover{filter:brightness(1.07);transform:translateY(-1px)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.4;cursor:default;transform:none}
+.google{background:#272832;color:#F5F2EA;border:1px solid rgba(245,242,234,.08);font-size:17px;font-weight:500;min-height:60px;display:flex;align-items:center;justify-content:center;gap:10px}#googleBtn{display:flex;justify-content:center}.mail{background:none;border:1px solid var(--ln)}.lime{background:var(--lime);color:#0A0912}
+.or{display:flex;align-items:center;gap:14px;color:var(--mut);font-size:13px;margin:20px 0}.or::before,.or::after{content:"";height:1px;flex:1;background:var(--ln)}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:7px}
+input{width:100%;background:rgba(245,242,234,.05);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;margin-bottom:12px;transition:.2s}input:focus{border-color:var(--lime);background:rgba(216,255,63,.05)}
+.lnk{background:none;border:0;color:var(--tx);text-decoration:underline;text-underline-offset:4px;padding:12px 0;align-self:center}
+.otp{display:flex;gap:8px;margin-bottom:16px}.otp input{flex:1;min-width:0;height:60px;padding:0;text-align:center;font:600 20px Unbounded,sans-serif;margin:0}
+.msg{font-size:13px;color:#FF2E7E;min-height:20px;text-align:center;margin-top:6px}
+@keyframes roll{to{transform:translateY(-50%)}}@keyframes in{from{opacity:0;transform:translateY(16px)}}
+@media(max-width:700px){.poster i,.poster small{display:none}.poster{background-size:cover}.k0 i,.k1 i,.k2 i,.k3 i{display:block;inset:10px 10px 50%}body{display:flex;flex-direction:column}.wall{flex:1;min-height:150px}.wall::after{background:linear-gradient(0deg,#0A0912,transparent 70%)}.poster{height:170px;font-size:13px;padding:12px;border-radius:16px}main{flex:none;max-height:none;margin:0 auto;padding:4px 22px calc(14px + env(safe-area-inset-bottom,0px))}.logo{margin-bottom:12px}h1{font-size:26px}.sub{margin:6px 0 16px}.or{margin:12px 0}}
+@media(min-width:1500px) and (min-height:1000px){main{zoom:1.3}}
+@media(max-width:700px){body{height:auto;min-height:100dvh;overflow:auto}.wall{flex:none;height:170px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(min-width:701px){#emailForm input{margin-bottom:8px;padding:11px 16px}.logo{margin-bottom:20px}.sub{margin:8px 0 18px}.or{margin:12px 0}}
+#tabs{display:flex;gap:4px;padding:5px;border:1px solid var(--ln);border-radius:99px;margin-bottom:20px}#tabs button{flex:1;border:0;background:none;border-radius:99px;padding:10px;color:var(--mut);font-weight:600}#tabs button[aria-pressed=true]{background:var(--lime);color:#0A0912}
+#orgRow{display:flex;gap:10px;margin-top:6px}#orgRow .btn{flex:1;font-size:13px;border-color:var(--lime);color:var(--lime)}
+.btn{position:relative;overflow:hidden}.btn u{position:absolute;width:260px;height:260px;margin:-130px;border-radius:50%;background:currentColor;opacity:0;pointer-events:none;animation:orb .7s ease-out}
+.lime:not(:disabled)::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fffb 50%,transparent 65%) 200% 0/250% 100%;animation:shm 2.6s linear infinite}
+#tabs{position:relative;isolation:isolate}#tabs::before{content:"";position:absolute;z-index:-1;top:5px;bottom:5px;left:5px;width:calc(50% - 7px);border-radius:99px;background:var(--lime);transition:.5s cubic-bezier(.3,1.5,.5,1)}#tabs[data-m=up]::before{translate:calc(100% + 4px)}#tabs button[aria-pressed=true]{background:none;transition:color .3s}
+.go>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) backwards}.go>:nth-child(2){animation-delay:60ms}.go>:nth-child(3){animation-delay:120ms}.go>:nth-child(4){animation-delay:180ms}.go>:nth-child(5){animation-delay:240ms}.go>:nth-child(n+6){animation-delay:300ms}
+.col{rotate:-5deg;scale:1.04}.poster{transition:scale .4s,border-color .4s}.poster:hover{scale:1.05;border-color:var(--lime)}
+.k0 i{animation:ping 2.4s ease-in-out infinite}.k1 i{transform-origin:bottom;animation:eq .7s ease-in-out infinite alternate}.k2 i{transform-origin:50% 0;animation:sweep 2.6s ease-in-out infinite alternate}.k3 i{animation:drift 3s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(34px) scale(.97);filter:blur(6px)}}@keyframes orb{from{transform:scale(.1);opacity:.35}to{transform:scale(1.4);opacity:0}}@keyframes shm{to{background-position:-250% 0}}@keyframes ping{50%{scale:1.18;opacity:1}}@keyframes eq{to{transform:scaleY(.45)}}@keyframes sweep{from{rotate:9deg}to{rotate:-9deg}}@keyframes drift{to{background-position:24px 24px}}
+</style></head><body>
+<div class="wall" aria-hidden="true"></div>
+<main>
+<div class="logo">stageway<i>.</i></div>
+<section class="step" id="s1">
+<div id="tabs" role="group" aria-label="Choose"><button type="button" data-m="in">Log in</button><button type="button" data-m="up">Create account</button></div>
+<h1 id="hd"></h1>
+<p class="sub" id="sb"></p>
+<div id="googleBtn"><button class="btn google" type="button" id="gBtn" aria-label="Continue with Google"><img src="data:image/png;base64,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" alt="" width="22" height="22">Google</button></div>
+<div class="or">or</div>
+<button class="btn mail" type="button" id="mailBtn" aria-expanded="false" aria-controls="emailForm">Continue with email</button>
+<form id="emailForm" class="step" hidden><div class="org"><label for="on">Organisation name</label><input id="on" autocomplete="organization" placeholder="Your company or collective"></div><div class="up name-field"><label for="nm">Full name</label><input id="nm" autocomplete="name" placeholder="Aarav Sharma"></div><label for="lgIn">Email address</label><input id="lgIn" type="email" autocomplete="email" placeholder="you@email.com"><div class="up password-field"><label for="pw">Password</label><div style="position:relative"><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" style="padding-right:70px"><button type="button" id="eye" style="position:absolute;right:8px;top:8px;background:none;border:0;color:var(--mut)">Show</button></div></div><button class="btn lime" id="lgGo" disabled>Send code and continue</button></form>
+<p class="msg" id="lgErr" role="status"></p>
+<div style="text-align:center"><button class="lnk" type="button" id="lgGuest">Continue as guest</button></div>
+<div id="orgRow"><button class="btn mail" type="button" data-m="orgin">Log in as organiser</button><button class="btn mail" type="button" data-m="org">Become an organiser</button></div>
+<div style="text-align:center"></div>
+</section>
+<section class="step" id="s2" hidden>
+<h1>Check your email</h1>
+<p class="sub">Enter the 6-digit code sent to <b id="to"></b></p>
+<form id="otpForm"><div class="otp" id="otp"></div><button class="btn lime" id="vGo" disabled>Verify and create account</button></form>
+<p class="msg" id="otErr" role="status"></p>
+<div style="text-align:center"><button class="lnk" type="button" id="otB">Use a different email</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const sets=[['Live gigs','Open air','After dark'],['Club nights','Comedy','Festivals'],['Indie sets','Dance floor','Food fests']],hue=['#FF2E7E','#31E7C8','#D8FF3F','#7B5CFF'];
+const info=['Pune, from ₹499','Mumbai, from ₹799','Solapur, from ₹299'];
+document.querySelector('.wall').innerHTML=sets.map((s,c)=>`<div class="col">${[...s,...s,...s,...s].map((t,i)=>`<div class="poster k${(i%3+c)%4}" style="--a:${hue[(i%3+c)%4]}cc;--b:${hue[(i%3+c+1)%4]}44;--p:${20+(i%3)*30}% ${25+c*15}%"><i></i><span>${t}</span><small>${info[(i%3+c)%3]}</small></div>`).join('')}</div>`).join('');
+$('otp').innerHTML=Array.from({length:6},(_,i)=>`<input inputmode="numeric" maxlength="1" autocomplete="${i?'off':'one-time-code'}" aria-label="Digit ${i+1}">`).join('');
+const boxes=[...$('otp').children];let mode='in',challengeId='',applicationId='',pendingEmail='',pendingName='',pendingPassword='',busy=false;
+const ready=()=>$('vGo').disabled=boxes.some(b=>!b.value)||busy;
+const fill=(from,text)=>{const d=text.replace(/\D/g,'');boxes.slice(from).forEach((b,i)=>b.value=d[i]||'');boxes[Math.min(from+d.length,5)].focus();ready()};
+boxes.forEach((b,i)=>{b.oninput=()=>{if(b.value.length)fill(i,b.value);else ready()};b.onpaste=e=>{e.preventDefault();fill(i,e.clipboardData.getData('text'))};b.onkeydown=e=>{if(e.key==='Backspace'&&!b.value&&i)boxes[i-1].focus()}});
+const validEmail=()=>/^\S+@\S+\.\S+$/.test($('lgIn').value.trim());
+const validate=()=>{const name=$('nm').value.trim(),pw=$('pw').value,org=$('on').value.trim();const valid=validEmail()&&(mode==='in'||(mode==='up'&&name&&pw.length>=8)||(mode==='org'&&name&&org)||(mode==='orgin'&&pw.length>0));$('lgGo').disabled=!valid||busy};
+$('emailForm').addEventListener('input',validate);
+const step=n=>{$('s1').hidden=n!==1;$('s2').hidden=n!==2};
+$('eye').onclick=()=>{const h=$('pw').type==='password';$('pw').type=h?'text':'password';$('eye').textContent=h?'Hide':'Show'};
+$('mailBtn').onclick=()=>{$('mailBtn').setAttribute('aria-expanded','true');$('mailBtn').hidden=true;$('emailForm').hidden=false;$(mode==='org'?'on':mode==='up'?'nm':'lgIn').focus()};
+function showOtp(email){pendingEmail=email;$('to').textContent=email;boxes.forEach(b=>b.value='');step(2);ready();boxes[0].focus()}
+function notice(text){$('lgErr').textContent=text||''}
+async function post(url,body){const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.message||'Request failed. Please try again.');return data}
+$('emailForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;validate();notice('');const email=$('lgIn').value.trim().toLowerCase(),name=$('nm').value.trim(),password=$('pw').value;
+try{
+ if(mode==='orgin'){
+  const data=await post('/api/auth/login',{username:email,password});
+  if(data.user?.role!=='organizer'||!data.token)throw new Error('This account does not have organizer access.');
+  const session={...data.user,portalScope:'organizer',token:data.token};sessionStorage.setItem('littx_user',JSON.stringify(session));sessionStorage.setItem('littx_token',data.token);localStorage.setItem('littx_user',JSON.stringify(session));localStorage.setItem('littx_token',data.token);location.assign('/organizer');return;
+ }
+ pendingName=name;pendingPassword=password;
+ if(mode==='org'){
+  const data=await post('/api/organizer/applications',{organizationName:$('on').value.trim(),contactName:name,email});applicationId=data.applicationId;challengeId=data.challengeId;
+ }else{
+  const data=await post('/api/vibora/auth/request',{email,audience:'customer',mode:mode==='up'?'signup':'login',...(mode==='up'?{name}:{})});challengeId=data.challengeId;
+ }
+ showOtp(email);
+}catch(error){notice(error instanceof Error?error.message:'Could not continue. Please try again.')}finally{busy=false;validate()}
+};
+$('otpForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;ready();$('otErr').textContent='';const code=boxes.map(b=>b.value).join('');
+try{
+ if(mode==='org'){
+  await post(`/api/organizer/applications/${encodeURIComponent(applicationId)}/verify`,{email:pendingEmail,challengeId,code});
+  $('otpForm').hidden=true;$('otB').hidden=true;$('otErr').style.color='#D8FF3F';$('otErr').textContent='Your email is verified. Your organiser application is now waiting for review.';$('s2').querySelector('h1').textContent='Application submitted';$('s2').querySelector('.sub').textContent='Stageway will review your organisation details and contact you by email.';return;
+ }
+ const signup=mode==='up';
+ const data=await post('/api/vibora/auth/verify',{email:pendingEmail,audience:'customer',mode:signup?'signup':'login',challengeId,code,...(signup?{name:pendingName,password:pendingPassword}:{})});
+ const fragment=new URLSearchParams({stageway_vibora_token:data.token,...(data.newBuyer?{stageway_new_customer:'1'}:{})});location.assign(`/vibora-littx.html#${fragment.toString()}`);
+}catch(error){$('otErr').textContent=error instanceof Error?error.message:'Verification failed. Please try again.'}finally{busy=false;ready()}
+};
+$('otB').onclick=()=>{step(1);$('emailForm').hidden=false;$('mailBtn').hidden=true;$('lgIn').focus()};
+$('gBtn').onclick=()=>location.assign('/api/auth/google/start?audience=customer');
+$('lgGuest').onclick=()=>location.assign('/events');
+function setMode(m){mode=m;const signup=m==='up',organiser=m==='org',organiserLogin=m==='orgin';step(1);$('emailForm').hidden=true;$('mailBtn').hidden=false;$('mailBtn').setAttribute('aria-expanded','false');$('emailForm').reset();$('lgGo').disabled=true;notice('');$('otErr').textContent='';$('otpForm').hidden=false;$('otB').hidden=false;$('pw').type='password';$('pw').minLength=signup?8:0;
+ document.querySelectorAll('.org').forEach(el=>el.hidden=!organiser);
+ document.querySelector('.name-field').hidden=!signup&&!organiser;
+ document.querySelector('.password-field').hidden=!signup&&!organiserLogin;
+ $('lgGuest').hidden=signup||organiser||organiserLogin;
+ $('googleBtn').hidden=organiser||organiserLogin;document.querySelector('.or').hidden=organiser||organiserLogin;
+ $('hd').textContent=signup?'Create your account':organiser?'Become an organiser':organiserLogin?'Organiser log in':'Welcome back';
+ $('sb').textContent=signup?'Sign up with your name, email and password.':organiser?'Apply with your organisation details. We review every organiser before events go live.':organiserLogin?'Manage your events, sales and gate check-ins.':'Log in with your email and a one-time code.';
+ $('mailBtn').textContent=signup?'Create account with email':organiser?'Apply with email':organiserLogin?'Log in with email':'Continue with email';
+ $('lgGo').textContent=signup?'Send code and create account':organiser?'Send code and apply':organiserLogin?'Log in to organiser portal':'Send login code';
+ $('vGo').textContent=signup?'Verify and create account':organiser?'Verify and submit':organiserLogin?'Verify and open portal':'Verify and log in';
+ const tab=signup||organiser?'up':'in';$('tabs').dataset.m=tab;
+ document.querySelectorAll('#tabs [data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===tab));
+ document.querySelector('[data-m="orgin"]').hidden=organiserLogin;
+ document.querySelector('[data-m="org"]').hidden=organiser;
+ const f=$('s1');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+}
+document.querySelectorAll('#tabs [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+document.querySelector('[data-m="orgin"]').onclick=()=>setMode('orgin');
+document.querySelector('[data-m="org"]').onclick=()=>setMode('org');
+const requestedMode=new URLSearchParams(location.search).get('mode');const modeFromHash=location.hash==='#organiser'?'org':location.hash==='#organiser-login'?'orgin':location.hash==='#create'?'up':null;
+setMode(modeFromHash||({create:'up',organiser:'org','organiser-login':'orgin'}[requestedMode])||'in');
+addEventListener('pointermove',e=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;document.querySelectorAll('.col').forEach((c,i)=>c.style.translate=`${x*(i+1)*-12}px ${y*(i+1)*-14}px`)});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),o=document.createElement('u');o.style.left=e.clientX-r.left+'px';o.style.top=e.clientY-r.top+'px';b.append(o);setTimeout(()=>o.remove(),700)});
+</script></body></html>

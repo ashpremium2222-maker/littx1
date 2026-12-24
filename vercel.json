@@ -7,9 +7,24 @@
   "outputDirectory": "staging/combined-app/dist",
   "redirects": [
     {
+      "source": "/customer/login",
+      "destination": "/customer-auth.html?mode=login",
+      "permanent": false
+    },
+    {
       "source": "/customer/register",
-      "destination": "/events",
-      "permanent": true
+      "destination": "/customer-auth.html?mode=create",
+      "permanent": false
+    },
+    {
+      "source": "/organizer/login",
+      "destination": "/customer-auth.html?mode=organiser-login",
+      "permanent": false
+    },
+    {
+      "source": "/organizer/apply",
+      "destination": "/customer-auth.html?mode=organiser",
+      "permanent": false
     },
     {
       "source": "/",
