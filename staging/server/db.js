@@ -1219,9 +1219,25 @@ async function getCustomerByEmail(email) {
 }
 
 // ==================== EVENT HELPERS ====================
+const EVENTS_CACHE_TTL_MS = 3000;
+let _eventsCache = null;
+let _eventsCacheExpiresAt = 0;
+
+function invalidateEventsCache() {
+    _eventsCache = null;
+    _eventsCacheExpiresAt = 0;
+}
 
 async function getAllEvents() {
-    return await Event.find({}).lean();
+    if (process.env.NODE_ENV !== 'test' && !useMock() && _eventsCache && Date.now() < _eventsCacheExpiresAt) {
+        return _eventsCache;
+    }
+    const events = await Event.find({}).lean();
+    if (process.env.NODE_ENV !== 'test' && !useMock()) {
+        _eventsCache = events;
+        _eventsCacheExpiresAt = Date.now() + EVENTS_CACHE_TTL_MS;
+    }
+    return events;
 }
 
 async function getEventById(id) {
@@ -1237,6 +1253,7 @@ async function getEventBySlug(slug) {
 }
 
 async function createEvent(eventData) {
+    invalidateEventsCache();
     const newEvent = new Event({
         ...eventData,
         createdAt: new Date().toISOString()
@@ -1245,6 +1262,7 @@ async function createEvent(eventData) {
 }
 
 async function updateEvent(id, updates) {
+    invalidateEventsCache();
     return await Event.findByIdAndUpdate(
         id,
         { $set: updates },
@@ -1253,6 +1271,7 @@ async function updateEvent(id, updates) {
 }
 
 async function deleteEvent(id) {
+    invalidateEventsCache();
     return await Event.findByIdAndDelete(id);
 }
 
@@ -1262,6 +1281,7 @@ function matchesEventRef(event, eventRef) {
 }
 
 async function reserveEventInventory({ eventId, reservationId, categoryId, admissionCount, expiresAt }) {
+    invalidateEventsCache();
     if (!Number.isInteger(admissionCount) || admissionCount < 1) return { ok: false, reason: 'invalid_quantity' };
     if (useMock()) {
         const event = [...new Set(_mockEvents.values())].find(item => matchesEventRef(item, eventId));
@@ -1337,6 +1357,7 @@ async function releaseEventInventoryReservation({ eventId, reservationId, now = 
         },
         { arrayFilters: [{ 'category.id': reservation.categoryId }], returnDocument: 'after', lean: true }
     );
+    if (released) invalidateEventsCache();
     return Boolean(released);
 }
 
@@ -1357,7 +1378,7 @@ async function consumeEventInventoryReservation({ eventId, reservationId }) {
         { $set: { 'inventoryReservations.$.status': 'consuming' } },
         { returnDocument: 'after', lean: true }
     );
-    if (consumed) return true;
+    if (consumed) { invalidateEventsCache(); return true; }
     const alreadyConsuming = await Event.exists({ ...selector, inventoryReservations: { $elemMatch: { reservationId, status: 'consuming' } } });
     return Boolean(alreadyConsuming);
 }
@@ -1377,6 +1398,7 @@ async function finalizeConsumedInventoryReservation({ eventId, reservationId }) 
         { ...selector, 'inventoryReservations.reservationId': reservationId, 'inventoryReservations.status': 'consuming' },
         { $pull: { inventoryReservations: { reservationId, status: 'consuming' } } }
     );
+    if (result.modifiedCount > 0) invalidateEventsCache();
     return result.modifiedCount > 0;
 }
 
@@ -1871,7 +1893,8 @@ module.exports = {
             return true;
         }
         const result = await CheckoutRequest.updateOne({ idempotencyKey, status: 'processing' }, { $set: { status: 'failed', updatedAt: new Date() } });
-        return result.modifiedCount > 0;
+        if (result.modifiedCount > 0) invalidateEventsCache();
+    return result.modifiedCount > 0;
     },
     consumeOtpIssueRateLimit: async ({ bucketKey, windowStart, windowExpiresAt, limit }) => {
         const now = new Date(windowStart);
@@ -2255,7 +2278,8 @@ module.exports = {
         if (!useMock()) {
             try { await UserSession.collection.dropIndex('userId_1').catch(() => {}); } catch (_) {}
             const result = await Sale.updateOne({ orderId, razorpayEventIds: { $ne: eventId } }, { $addToSet: { razorpayEventIds: eventId } });
-            return result.modifiedCount > 0;
+            if (result.modifiedCount > 0) invalidateEventsCache();
+    return result.modifiedCount > 0;
         }
         const sale = mockDb.sales.find(item => item.orderId === orderId);
         if (!sale) return false;

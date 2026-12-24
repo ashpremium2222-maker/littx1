@@ -46,16 +46,23 @@ function runtimeSourceText(directory) {
     }).join('\n');
 }
 
-test('path-based admin, organizer, and booking routes serve the React app on direct entry and refresh', () => {
-    for (const route of ['/admin', '/admin/events', '/organizer', '/organizer/reports', '/organizer/apply', '/organizer/activate', '/bookings', '/accept-invitation']) {
+test('path-based admin, organizer, and booking routes serve their matching portal or SPA entry on direct entry and refresh', () => {
+    for (const route of ['/admin', '/admin/events', '/organizer', '/organizer/reports', '/organizer/apply', '/organizer/activate']) {
+        assert.equal(rewriteFor(route), '/portal-ui/login.html', `${route} should resolve to the portal login entry`);
+    }
+    for (const route of ['/bookings', '/accept-invitation']) {
         assert.equal(rewriteFor(route), '/app.html', `${route} should resolve to the SPA entry`);
     }
 });
 
-test('seller, PR, scanner, and legacy ticket paths remain routed to the React app while public events use Vibora', () => {
-    for (const route of ['/seller', '/seller/orders', '/pr', '/pr/requests', '/scanner', '/scanner/check', '/view/synthetic-ticket']) {
+test('seller, PR, scanner, and legacy ticket paths remain routed appropriately while public events use Vibora', () => {
+    for (const route of ['/seller', '/seller/orders', '/scanner', '/scanner/check', '/view/synthetic-ticket']) {
         assert.equal(rewriteFor(route), '/app.html', `${route} should resolve to the SPA entry`);
     }
+    for (const route of ['/pr', '/pr/requests']) {
+        assert.equal(rewriteFor(route), '/portal-ui/login.html', `${route} should resolve to the portal login entry`);
+    }
+    assert.equal(rewriteFor('/pr/dashboard'), '/portal-ui/pr.html', '/pr/dashboard should resolve to the PR dashboard');
     for (const route of ['/events', '/events/synthetic-slug']) {
         assert.equal(rewriteFor(route), '/vibora-littx.html', `${route} should resolve to the Vibora marketplace`);
     }
@@ -84,7 +91,7 @@ test('the public homepage remains static and exact panel hosts open their matchi
     assert.ok(vercelConfig.redirects.every(item => !Object.hasOwn(item, 'preserveQueryParams')));
     assert.equal(rewriteFor('/'), '/index.html', 'public root remains the marketing homepage');
     for (const route of ['/admin', '/admin/events', '/admin/settings', '/pr', '/pr/sales', '/pr/requests']) {
-        assert.equal(rewriteFor(route), '/app.html', `${route} must support direct navigation and refresh`);
+        assert.equal(rewriteFor(route), '/portal-ui/login.html', `${route} must support direct navigation and refresh`);
     }
 });
 
@@ -101,9 +108,10 @@ test('admin and PR panel hosts land on existing role-gated panel experiences', (
     assert.match(prApp, /data\.user\?\.role !== 'pr'/, 'PR login must reject other roles');
 });
 
-test('organizer hostname destination retains existing SPA deep-link routes and authenticated screen gate', () => {
-    assert.equal(rewriteFor('/organizer'), '/app.html');
-    assert.equal(rewriteFor('/organizer/reports'), '/app.html');
+test('organizer hostname destination retains existing deep-link routes and authenticated screen gate', () => {
+    assert.equal(rewriteFor('/organizer'), '/portal-ui/login.html');
+    assert.equal(rewriteFor('/organizer/reports'), '/portal-ui/login.html');
+    assert.equal(rewriteFor('/organizer/dashboard'), '/portal-ui/organisers.html');
     const app = fs.readFileSync(path.join(frontendRoot, 'App.tsx'), 'utf8');
     assert.match(app, /path\.startsWith\('\/organizer'\)/);
     assert.match(app, /userSession\?\.role === 'organizer' && userSession\.portalScope === 'organizer'/);
