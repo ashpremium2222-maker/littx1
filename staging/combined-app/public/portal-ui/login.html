@@ -5,7 +5,7 @@
 <style>
 :root{--bg:#0A0912;--tx:#F5F2EA;--mut:rgba(245,242,234,.55);--ln:rgba(245,242,234,.12);--grad:linear-gradient(135deg,#D8FF3F,#31E7C8);--pink:#FF2E7E;--disp:Unbounded,Inter,sans-serif}
 *{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh;display:grid;grid-template-columns:1.2fr 1fr}
-button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid #D8FF3F;outline-offset:2px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid #D8FF3F;outline-offset:2px}#google,.divide,#google-note{display:none!important}
 .art{position:relative;overflow:hidden;padding:48px;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--ln)}
 .art::before,.art::after{content:"";position:absolute;width:34vw;height:34vw;border-radius:50%;filter:blur(90px);opacity:.4;animation:float 9s ease-in-out infinite alternate}
 .art::before{background:var(--pink);top:-8vw;right:-6vw}.art::after{background:#31E7C8;bottom:-10vw;left:-8vw;animation-delay:-4s}
@@ -51,7 +51,7 @@ let activePortal='admin';
 const routes={admin:'/admin/dashboard',organiser:'/organiser/dashboard',pr:'/pr/dashboard'};
 function set(k){activePortal=k;const[h,s,r,l,ph]=P[k];$('head').textContent=h;$('sub').textContent=s;$('role').textContent=r;$('portal-label').textContent=`Stageway ${r}`;$('ul').textContent=l;$('user').placeholder=ph;$('user').value=$('pass').value=$('msg').textContent='';const isAdmin=k==='admin';$('password-row').hidden=isAdmin;$('password-label').hidden=isAdmin;$('user').autocomplete=isAdmin?'current-password':'username';$('user').type=isAdmin?'password':'text';$('user').setAttribute('aria-label',l)}
 $('eye').onclick=()=>{const show=$('pass').type==='password';$('pass').type=show?'text':'password';$('eye').textContent=show?'Hide':'Show'};
-$('google').onclick=()=>{location.assign(`/api/auth/google/start?portal=${encodeURIComponent(activePortal)}`)};
+$('google').onclick=()=>{};
 fetch('/api/auth/google/config',{cache:'no-store'}).then(r=>r.json()).then(data=>{if(data.enabled){$('google').disabled=false;$('google-note').hidden=true}else $('google-note').hidden=false}).catch(()=>{$('google-note').hidden=false});
 $('form').onsubmit=async e=>{e.preventDefault();const f=$('form'),user=$('user').value.trim(),pass=$('pass').value;if(!user||(activePortal!=='admin'&&!pass)){$('msg').textContent=activePortal==='admin'?'Enter your master access key.':'Enter your sign-in details.';f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');return}
   $('msg').textContent='';$('go').disabled=true;$('go').textContent='Signing in…';
