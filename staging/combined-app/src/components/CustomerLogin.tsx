@@ -83,9 +83,9 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
     width: '100%',
     padding: '13px 15px',
     borderRadius: 12,
-    background: 'rgba(255,255,255,0.04)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    color: '#F5F4F8',
+    background: 'rgba(5, 17, 12, 0.68)',
+    border: '1px solid rgba(218, 207, 177, 0.19)',
+    color: '#F7F1E4',
     fontSize: 14,
     outline: 'none',
     boxSizing: 'border-box',
@@ -94,7 +94,7 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'radial-gradient(ellipse 80% 80% at 50% -10%, rgba(216,255,63,0.08) 0%, transparent 70%), linear-gradient(160deg, #07060f 0%, #0A0912 45%, #0d0b1a 100%)',
+      background: 'radial-gradient(circle at 12% 14%, rgba(192, 56, 76, 0.18), transparent 28%), radial-gradient(circle at 88% 10%, rgba(53, 147, 105, 0.2), transparent 30%), radial-gradient(ellipse at 50% 100%, rgba(214, 177, 91, 0.11), transparent 52%), linear-gradient(155deg, #07130f 0%, #0a1913 48%, #10100f 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -104,30 +104,38 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
     }}>
       <div style={{
         width: '100%',
-        maxWidth: 440,
+        maxWidth: 470,
         opacity: mounted ? 1 : 0,
         transform: mounted ? 'translateY(0)' : 'translateY(18px)',
         transition: 'opacity 0.4s ease, transform 0.4s ease',
       }}>
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 9, marginBottom: 17, padding: '7px 13px', border: '1px solid rgba(238, 203, 126, 0.25)', borderRadius: 999, background: 'rgba(15, 39, 29, 0.72)', color: '#EBCB83', fontSize: 10, fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase' }}>
+            <span aria-hidden="true" style={{ color: '#D76568' }}>✦</span> Holiday ticket access <span aria-hidden="true" style={{ color: '#67B58B' }}>✦</span>
+          </div>
+          <br />
           <a href="/" style={{ display: 'inline-block', marginBottom: 16 }}>
             <img src="/logo.png" alt="Stageway" style={{ height: 34, width: 'auto' }} />
           </a>
-          <h1 style={{ margin: '0 0 8px', fontSize: '1.85rem', fontWeight: 900, letterSpacing: '-0.03em' }}>
+          <h1 style={{ margin: '0 0 8px', fontSize: '1.95rem', fontWeight: 900, letterSpacing: '-0.04em', color: '#F7F1E4' }}>
             Welcome Back
           </h1>
-          <p style={{ margin: 0, color: '#9896A8', fontSize: 13.5 }}>
-            Sign in with your email or phone number to book tickets &amp; view passes.
+          <p style={{ margin: 0, color: '#B3C0B7', fontSize: 13.5 }}>
+            Your next night out is one secure code away.
           </p>
         </div>
 
         <div style={{
-          background: 'rgba(20, 19, 32, 0.9)',
-          border: '1px solid rgba(255,255,255,0.1)',
-          borderRadius: 20,
-          padding: '26px 24px',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+          position: 'relative',
+          overflow: 'hidden',
+          background: 'linear-gradient(145deg, rgba(17, 38, 29, 0.97), rgba(12, 22, 18, 0.98) 62%, rgba(34, 20, 23, 0.96))',
+          border: '1px solid rgba(222, 193, 126, 0.24)',
+          borderRadius: 24,
+          padding: '30px 27px',
+          boxShadow: '0 28px 80px rgba(0,0,0,0.48), inset 0 1px rgba(255,255,255,0.04)',
         }}>
+          <div aria-hidden="true" style={{ height: 3, margin: '-30px -27px 24px', background: 'linear-gradient(90deg, #A93D4C, #E7C579, #2F895B, #E7C579, #A93D4C)' }} />
+          <div aria-hidden="true" style={{ position: 'absolute', top: 24, right: 25, color: 'rgba(235, 203, 131, 0.55)', fontSize: 20 }}>✧</div>
           {error && (
             <div role="alert" style={{
               marginBottom: 16, padding: '11px 14px', borderRadius: 10,
@@ -141,7 +149,7 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
           {step === 'identifier' && (
             <form onSubmit={handleRequestOtp} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 750, color: '#D2C7AC', marginBottom: 7, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                   Email or Phone Number
                 </label>
                 <input
@@ -157,12 +165,13 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
                 type="submit"
                 disabled={loading}
                 style={{
-                  padding: '14px 18px', borderRadius: 12, border: 0,
-                  background: '#D8FF3F', color: '#0A0912', fontWeight: 800, fontSize: 14.5,
+                  padding: '15px 18px', borderRadius: 13, border: '1px solid rgba(255,255,255,0.12)',
+                  background: 'linear-gradient(105deg, #2C865B, #4BA878 55%, #286E4C)', color: '#FFFDF6', fontWeight: 800, fontSize: 14.5,
+                  boxShadow: '0 10px 24px rgba(27, 116, 74, 0.25)',
                   cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1,
                 }}
               >
-                {loading ? 'Sending OTP…' : 'Send Login OTP →'}
+                {loading ? 'Sending sign-in code…' : 'Send sign-in code  →'}
               </button>
             </form>
           )}
@@ -173,7 +182,7 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
                 Signing in as <strong style={{ color: '#fff' }}>{resolvedEmail}</strong>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 750, color: '#D2C7AC', marginBottom: 7, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                   6-Digit OTP
                 </label>
                 <input
@@ -193,7 +202,7 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
                 disabled={loading || otpCode.length !== 6}
                 style={{
                   padding: '14px 18px', borderRadius: 12, border: 0,
-                  background: '#D8FF3F', color: '#0A0912', fontWeight: 800, fontSize: 14.5,
+                  background: 'linear-gradient(105deg, #2C865B, #4BA878 55%, #286E4C)', color: '#FFFDF6', fontWeight: 800, fontSize: 14.5,
                   cursor: loading || otpCode.length !== 6 ? 'not-allowed' : 'pointer',
                   opacity: loading || otpCode.length !== 6 ? 0.65 : 1,
                 }}
@@ -203,7 +212,7 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
               <button
                 type="button"
                 onClick={() => { setStep('identifier'); setOtpCode(''); setError('') }}
-                style={{ background: 'none', border: 0, color: '#9896A8', fontSize: 12.5, cursor: 'pointer', textAlign: 'left', padding: 0 }}
+              style={{ background: 'none', border: 0, color: '#DCC68F', fontSize: 12.5, cursor: 'pointer', textAlign: 'left', padding: 0 }}
               >
                 ← Use a different email or phone
               </button>
@@ -212,13 +221,13 @@ export default function CustomerLogin({ onLoginSuccess, onGoToRegister }: Custom
 
           <div style={{
             marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,0.08)',
-            textAlign: 'center', fontSize: 13, color: '#9896A8',
+            textAlign: 'center', fontSize: 13, color: '#AAB8AE',
           }}>
             New to Stageway?{' '}
             <button
               type="button"
               onClick={onGoToRegister}
-              style={{ background: 'none', border: 0, color: '#D8FF3F', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+              style={{ background: 'none', border: 0, color: '#E7C579', fontWeight: 750, cursor: 'pointer', padding: 0 }}
             >
               Create Account →
             </button>
