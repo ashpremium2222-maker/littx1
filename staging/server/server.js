@@ -6426,7 +6426,17 @@ const GOOGLE_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 // `/events` is currently owned by the legacy marketplace shell. Keep OAuth on
 // the dedicated Stageway buyer app so a completed Google sign-in never lands
 // in that unrelated screen.
-const GOOGLE_CUSTOMER_ROUTE = '/vibora';
+// Use the concrete buyer application file for the final hand-off. This avoids
+// depending on a host-specific Vercel rewrite after Google returns from OAuth.
+const GOOGLE_CUSTOMER_ROUTE = '/vibora-littx.html';
+
+function googleOAuthCookieDomain(req) {
+    // Stageway is reachable with and without www. OAuth begins on whichever
+    // host the buyer opened, but Google always returns to the canonical www
+    // callback. A parent-domain cookie keeps the signed state intact.
+    const host = String(req.headers.host || '').toLowerCase().split(':')[0];
+    return host === 'stageway.in' || host === 'www.stageway.in' ? '.stageway.in' : undefined;
+}
 
 function googleOAuthConfig() {
     const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
@@ -6480,6 +6490,7 @@ app.get('/api/auth/google/start', (req, res) => {
         secure: secureCookieRequest(req),
         sameSite: 'lax',
         path: '/api/auth/google',
+        ...(googleOAuthCookieDomain(req) ? { domain: googleOAuthCookieDomain(req) } : {}),
         maxAge: GOOGLE_OAUTH_STATE_TTL_MS
     });
     const authorizationUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -6499,7 +6510,11 @@ app.get('/api/auth/google/callback', async (req, res) => {
     const cookieState = parseCookies(req.headers.cookie).stageway_google_oauth_state;
     const receivedState = String(req.query.state || '');
     const state = config.enabled && cookieState && receivedState === cookieState ? readGoogleOAuthState(receivedState, config.stateSecret) : null;
-    res.clearCookie('stageway_google_oauth_state', { path: '/api/auth/google' });
+    const cookieDomain = googleOAuthCookieDomain(req);
+    res.clearCookie('stageway_google_oauth_state', {
+        path: '/api/auth/google',
+        ...(cookieDomain ? { domain: cookieDomain } : {})
+    });
     if (!state) return res.redirect(302, googleLoginErrorRedirect('Google sign-in could not be verified. Please try again.'));
     if (req.query.error) return res.redirect(302, googleLoginErrorRedirect('Google sign-in was cancelled or denied.'));
     const code = String(req.query.code || '');
