@@ -59,6 +59,14 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
       "source": "/dashboard",
       "destination": "/app.html"
     },
