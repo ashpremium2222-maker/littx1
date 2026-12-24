@@ -7,6 +7,11 @@
   "outputDirectory": "staging/combined-app/dist",
   "redirects": [
     {
+      "source": "/customer/register",
+      "destination": "/events",
+      "permanent": true
+    },
+    {
       "source": "/",
       "has": [
         {
