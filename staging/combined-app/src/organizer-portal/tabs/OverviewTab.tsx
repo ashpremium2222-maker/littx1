@@ -1,4 +1,3 @@
-import React from 'react'
 import { OrganizerEvent } from '../types'
 import { STAGEWAY_THEME } from '../theme'
 

@@ -395,6 +395,8 @@ SaleSchema.index({ ticketId: 1 });
 SaleSchema.index({ checkoutRequestId: 1 }, { unique: true, sparse: true });
 SaleSchema.index({ providerPaymentId: 1 }, { unique: true, partialFilterExpression: { providerPaymentId: { $type: 'string' } } });
 SaleSchema.index({ status: 1, isShadow: 1, source: 1 });
+SaleSchema.index({ email: 1, createdAt: -1 });
+SaleSchema.index({ createdAt: -1 });
 
 const CompanySchema = new mongoose.Schema({
     companyId: { type: String, required: true, unique: true },

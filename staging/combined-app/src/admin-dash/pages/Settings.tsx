@@ -69,7 +69,7 @@ export default function Settings({ adminKey }: SettingsProps) {
       const expectedDevices = configuredDevices.length > 0 ? configuredDevices : [
         { partnerId: 'stageway', name: 'Stageway Productions' },
       ]
-      const devices = expectedDevices.map(expected => configuredDevices.find((device: any) => device.partnerId === expected.partnerId) || {
+      const devices = expectedDevices.map((expected: any) => configuredDevices.find((device: any) => device.partnerId === expected.partnerId) || {
         ...expected,
         companyId: expected.partnerId,
         blocked: false,

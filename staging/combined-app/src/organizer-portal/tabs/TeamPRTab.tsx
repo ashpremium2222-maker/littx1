@@ -33,7 +33,7 @@ export default function TeamPRTab({
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const loadTeam = useCallback(async () => {

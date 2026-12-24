@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
-    "vercel-build": "vite build && node ../../scripts/prepare-vercel-dist.mjs",
+    "build": "tsc --noEmit && vite build",
+    "vercel-build": "tsc --noEmit && vite build && node ../../scripts/prepare-vercel-dist.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

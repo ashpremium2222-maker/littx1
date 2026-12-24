@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { OrganizerEvent } from '../types'
 import { STAGEWAY_THEME } from '../theme'
 

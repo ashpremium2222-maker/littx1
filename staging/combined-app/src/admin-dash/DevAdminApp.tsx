@@ -34,7 +34,6 @@ import CompanyControlCenter from './pages/CompanyControlCenter'
 import MasterOverview from './pages/MasterOverview'
 import MasterGlobalSearch from './pages/MasterGlobalSearch'
 import CompanyPortal from './pages/CompanyPortal'
-import MasterCompaniesTable from './pages/MasterCompaniesTable'
 import MasterSystemSettings from './pages/MasterSystemSettings'
 import OrganisersPanel from './pages/OrganisersPanel'
 import DashboardSaleVisibility from './pages/DashboardSaleVisibility'
@@ -283,8 +282,8 @@ interface AppProps {
 
 export default function App({ isPresentation = false, isManager = false }: AppProps) {
   const [page, setPage] = useState<Page>(isManager ? 'dashboard' : 'master-overview')
-  const [selectedCompanyId, setSelectedCompanyId] = useState('stageway')
-  const [selectedCompanyName, setSelectedCompanyName] = useState('Stageway Productions')
+  const [selectedCompanyId] = useState('stageway')
+  const [selectedCompanyName] = useState('Stageway Productions')
   const [dark, setDark] = useState(() => {
     const saved = localStorage.getItem('stageway_admin_theme')
     return saved ? saved === 'dark' : true

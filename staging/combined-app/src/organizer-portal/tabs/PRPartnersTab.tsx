@@ -11,7 +11,6 @@ interface PRPartnersTabProps {
 export default function PRPartnersTab({
   events,
   preselectedEventId,
-  onOpenEventSettings,
 }: PRPartnersTabProps) {
   const [partners, setPartners] = useState<PRPartner[]>([])
   const [loading, setLoading] = useState(true)
