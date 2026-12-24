@@ -1135,9 +1135,25 @@ async function atomicDecideRefund(orderId, { decision, actor, reason, now }) {
 }
 
 // ==================== USER HELPERS ====================
+const USERS_CACHE_TTL_MS = 3000;
+let _usersCache = null;
+let _usersCacheExpiresAt = 0;
+
+function invalidateUsersCache() {
+    _usersCache = null;
+    _usersCacheExpiresAt = 0;
+}
 
 async function getAllUsers() {
-    return await User.find({}).lean();
+    if (process.env.NODE_ENV !== 'test' && !useMock() && _usersCache && Date.now() < _usersCacheExpiresAt) {
+        return _usersCache;
+    }
+    const users = await User.find({}).lean();
+    if (process.env.NODE_ENV !== 'test' && !useMock()) {
+        _usersCache = users;
+        _usersCacheExpiresAt = Date.now() + USERS_CACHE_TTL_MS;
+    }
+    return users;
 }
 
 async function getUserById(userId) {
@@ -1145,6 +1161,7 @@ async function getUserById(userId) {
 }
 
 async function updateUser(userId, updates) {
+    invalidateUsersCache();
     return await User.findOneAndUpdate(
         { userId },
         { $set: updates },
@@ -1153,6 +1170,7 @@ async function updateUser(userId, updates) {
 }
 
 async function releaseSellerSlot(userId) {
+    invalidateUsersCache();
     return await User.findOneAndUpdate(
         { userId },
         { $unset: { sellerSlot: 1 } },
@@ -1161,6 +1179,7 @@ async function releaseSellerSlot(userId) {
 }
 
 async function createUser(userData) {
+    invalidateUsersCache();
     const data = { ...userData };
     if (data.sellerSlot === null || data.sellerSlot === undefined) {
         delete data.sellerSlot;
@@ -1173,6 +1192,7 @@ async function createUser(userData) {
 }
 
 async function deleteUser(userId) {
+    invalidateUsersCache();
     return await User.findOneAndDelete({ userId }).lean();
 }
 

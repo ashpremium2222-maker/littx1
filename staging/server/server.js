@@ -343,6 +343,7 @@ const staffTicketDownloadRateLimit = rateLimit({ limit: 20, windowMs: 15 * 60 * 
 const staffTicketResendRateLimit = rateLimit({ limit: 3, windowMs: 15 * 60 * 1000, keyPrefix: 'staff-ticket-resend' });
 const CHECKOUT_RESERVATION_MS = 15 * 60 * 1000;
 const checkoutRateLimit = rateLimit({ limit: 20, windowMs: 15 * 60 * 1000, keyPrefix: 'checkout' });
+const solverRevealRateLimit = rateLimit({ limit: 5, windowMs: 15 * 60 * 1000, keyPrefix: 'solver-reveal' });
 
 function deviceNameFromUserAgent(userAgent = '') {
     if (/iPhone/i.test(userAgent)) return 'iPhone passkey';
@@ -1669,9 +1670,6 @@ app.get('/', (_req, res) => res.redirect(302, '/customer/login'));
 app.use(express.static(_staticDir));
 
 // ==================== HELPERS ====================
-// In-memory token store for unified auth sessions (populated by /api/auth/login)
-const solverRevealAttempts = new Map();
-
 function solverActor(req) {
     return req.adminSession?.displayName || req.adminSession?.userId || 'Master Admin';
 }
@@ -2740,12 +2738,8 @@ app.get('/api/solver/meta', requireMasterAdmin, async (_req, res) => {
     } catch (_) { res.status(500).json({ success: false, message: 'Could not load ticket filters.' }); }
 });
 
-app.post('/api/solver/reveal-generator', requireMasterAdmin, (req, res) => {
-    const address = req.ip || req.socket?.remoteAddress || 'unknown';
+app.post('/api/solver/reveal-generator', requireMasterAdmin, solverRevealRateLimit, (req, res) => {
     const now = Date.now();
-    const recent = (solverRevealAttempts.get(address) || []).filter(time => now - time < 15 * 60 * 1000);
-    if (recent.length >= 5) return res.status(429).json({ success: false, message: 'Too many attempts. Try again later.' });
-    recent.push(now); solverRevealAttempts.set(address, recent);
     const secret = process.env.SOLVER_REVEAL_PASSWORD;
     if (!secret) return res.status(503).json({ success: false, message: 'Generator reveal is not configured on the server.' });
     const supplied = String(req.body?.password || '');
@@ -6422,7 +6416,12 @@ app.post('/api/portal-auth/login', loginRateLimit, browserSessionLoginGuard, asy
 // ==================== GOOGLE OAUTH FOR STAGEWAY CUSTOMERS ====================
 // Google is a customer-facing convenience sign-in. It creates or resumes a
 // buyer's Stageway identity and never grants staff, organiser, PR or seller access.
-const GOOGLE_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+const {
+    GOOGLE_OAUTH_STATE_TTL_MS,
+    googleOAuthCookieDomain,
+    createGoogleOAuthState,
+    readGoogleOAuthState,
+} = require('./google-oauth-helpers');
 // `/events` is currently owned by the legacy marketplace shell. Keep OAuth on
 // the dedicated Stageway buyer app so a completed Google sign-in never lands
 // in that unrelated screen.
@@ -6430,45 +6429,12 @@ const GOOGLE_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 // depending on a host-specific Vercel rewrite after Google returns from OAuth.
 const GOOGLE_CUSTOMER_ROUTE = '/vibora-littx.html';
 
-function googleOAuthCookieDomain(req) {
-    // Stageway is reachable with and without www. OAuth begins on whichever
-    // host the buyer opened, but Google always returns to the canonical www
-    // callback. A parent-domain cookie keeps the signed state intact.
-    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-    const host = rawHost.toLowerCase().split(':')[0];
-    return host === 'stageway.in' || host === 'www.stageway.in' ? '.stageway.in' : undefined;
-}
-
 function googleOAuthConfig() {
     const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
     const clientSecret = String(process.env.GOOGLE_CLIENT_SECRET || '').trim();
     const redirectUri = String(process.env.GOOGLE_OAUTH_REDIRECT_URI || '').trim();
     const stateSecret = String(process.env.GOOGLE_OAUTH_STATE_SECRET || clientSecret || '').trim();
     return { clientId, clientSecret, redirectUri, stateSecret, enabled: Boolean(clientId && clientSecret && redirectUri && stateSecret) };
-}
-
-function googleStateSignature(payload, secret) {
-    return crypto.createHmac('sha256', secret).update(payload).digest('base64url');
-}
-
-function createGoogleOAuthState(audience, secret) {
-    const payload = Buffer.from(JSON.stringify({ audience, nonce: crypto.randomBytes(24).toString('base64url'), issuedAt: Date.now() })).toString('base64url');
-    return `${payload}.${googleStateSignature(payload, secret)}`;
-}
-
-function readGoogleOAuthState(state, secret) {
-    const [payload, signature] = String(state || '').split('.');
-    if (!payload || !signature) return null;
-    const expected = googleStateSignature(payload, secret);
-    const validSignature = signature.length === expected.length && crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
-    if (!validSignature) return null;
-    try {
-        const value = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-        if (value.audience !== 'customer' || !Number.isFinite(value.issuedAt) || Date.now() - value.issuedAt > GOOGLE_OAUTH_STATE_TTL_MS || value.issuedAt > Date.now() + 30_000) return null;
-        return value;
-    } catch (_) {
-        return null;
-    }
 }
 
 function googleLoginErrorRedirect(message) {
