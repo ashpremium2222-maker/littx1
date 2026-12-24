@@ -7,11 +7,10 @@ interface CustomerRegisterProps {
 
 export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: CustomerRegisterProps) {
   const [step, setStep] = useState<'details' | 'otp'>('details')
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' })
+  const [form, setForm] = useState({ name: '', email: '', phone: '' })
   const [challengeId, setChallengeId] = useState('')
   const [normalizedPhone, setNormalizedPhone] = useState('')
   const [otpCode, setOtpCode] = useState('')
-  const [previewOtp, setPreviewOtp] = useState<string | null>(null)
   const [resendIn, setResendIn] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -37,10 +36,6 @@ export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: Cus
       setError('Please enter your name, email address, and phone number.')
       return
     }
-    if (form.password && form.password.length < 6) {
-      setError('Password must be at least 6 characters (or leave blank to use OTP only).')
-      return
-    }
     setLoading(true)
     setError('')
     setInfo('')
@@ -61,7 +56,6 @@ export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: Cus
       }
       setChallengeId(data.challengeId)
       setNormalizedPhone(data.phone || form.phone.trim())
-      setPreviewOtp(data.previewOtp || null)
       setInfo(data.message || 'Verification OTP generated.')
       setResendIn(30)
       setStep('otp')
@@ -91,7 +85,6 @@ export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: Cus
           phone: normalizedPhone || form.phone.trim(),
           challengeId,
           code: cleanCode,
-          password: form.password || undefined,
         }),
       })
       const data = await res.json()
@@ -154,7 +147,7 @@ export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: Cus
           <p style={{ margin: 0, color: '#9896A8', fontSize: 13.5 }}>
             {step === 'details'
               ? 'Enter your email and phone number to get started with Stageway.'
-              : `Enter the 6-digit code sent for ${form.email.trim().toLowerCase()} & ${normalizedPhone}`}
+              : `Enter the 6-digit code sent to ${form.email.trim().toLowerCase()}`}
           </p>
         </div>
 
@@ -182,33 +175,6 @@ export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: Cus
               color: '#7CE8A8', fontSize: 12.5, lineHeight: 1.45,
             }}>
               {info}
-            </div>
-          )}
-
-          {previewOtp && step === 'otp' && (
-            <div style={{
-              marginBottom: 16, padding: '12px 14px', borderRadius: 12,
-              background: 'rgba(216, 255, 63, 0.1)', border: '1px dashed rgba(216, 255, 63, 0.45)',
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-            }}>
-              <div>
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#D8FF3F', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  OTP Integration Pending · Test Code
-                </div>
-                <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '0.2em', color: '#FFFFFF', marginTop: 2 }}>
-                  {previewOtp}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOtpCode(previewOtp)}
-                style={{
-                  padding: '7px 12px', borderRadius: 8, border: '1px solid rgba(216,255,63,0.4)',
-                  background: 'rgba(216,255,63,0.16)', color: '#D8FF3F', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                }}
-              >
-                Auto-fill
-              </button>
             </div>
           )}
 
@@ -252,19 +218,6 @@ export default function CustomerRegister({ onRegisterSuccess, onGoToLogin }: Cus
                   placeholder="+91 98765 43210"
                   value={form.phone}
                   onChange={setField('phone')}
-                  style={inputStyle}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#B4B2C4', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Password (Optional)
-                </label>
-                <input
-                  type="password"
-                  placeholder="Set a password (min 6 chars) or leave blank for OTP login"
-                  value={form.password}
-                  onChange={setField('password')}
                   style={inputStyle}
                 />
               </div>

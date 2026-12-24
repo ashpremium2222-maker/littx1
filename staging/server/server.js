@@ -4767,23 +4767,17 @@ function sanitizeCustomerPayload(customer) {
 }
 
 async function deliverCustomerOtp({ email, phone, code, challengeId, purpose }) {
-    const emailConfigured = hasConfiguredEmailDelivery();
-    if (!emailConfigured) {
-        return {
-            ok: true,
-            otpIntegrationPending: true,
-            previewOtp: code,
-            message: 'OTP generated (Brevo API key not configured locally — use the preview code below).'
-        };
+    if (!process.env.BREVO_API_KEY) {
+        return { ok: false, error: 'Email verification is temporarily unavailable. Please try again later.' };
     }
     const emailResult = await sendAccountSecurityOtp({ to: email, code, challengeId, purpose });
+    if (!emailResult?.success) {
+        return { ok: false, error: 'Could not send your verification code. Please try again later.' };
+    }
     let smsDelivered = false;
     if (process.env.BREVO_API_KEY && process.env.BREVO_SMS_SENDER && phone) {
         const smsResult = await sendBrevoSmsOtp({ to: phone, code }).catch(() => ({ success: false }));
         smsDelivered = Boolean(smsResult?.success);
-    }
-    if (!emailResult?.success && !smsDelivered) {
-        return { ok: false, error: emailResult?.error || 'Could not deliver OTP via Brevo.' };
     }
     return {
         ok: true,
@@ -4875,7 +4869,7 @@ app.post('/api/customer/register/verify-otp', bookingRecoveryVerifyRateLimit, as
             name,
             password: password ? hashPassword(password) : '',
             emailVerified: true,
-            phoneVerified: true,
+            phoneVerified: false,
             verifiedAt: now
         });
         const customerUser = sanitizeCustomerPayload(created);
