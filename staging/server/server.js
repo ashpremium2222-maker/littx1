@@ -6423,7 +6423,10 @@ app.post('/api/portal-auth/login', loginRateLimit, browserSessionLoginGuard, asy
 // Google is a customer-facing convenience sign-in. It creates or resumes a
 // buyer's Stageway identity and never grants staff, organiser, PR or seller access.
 const GOOGLE_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
-const GOOGLE_CUSTOMER_ROUTE = '/events';
+// `/events` is currently owned by the legacy marketplace shell. Keep OAuth on
+// the dedicated Stageway buyer app so a completed Google sign-in never lands
+// in that unrelated screen.
+const GOOGLE_CUSTOMER_ROUTE = '/vibora';
 
 function googleOAuthConfig() {
     const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
