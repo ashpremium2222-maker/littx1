@@ -254,6 +254,38 @@ function hasConfiguredEmailDelivery() {
     return Boolean(process.env.BREVO_API_KEY || mgClient || (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS));
 }
 
+// Provider diagnostics deliberately exclude message bodies, recipients, OTPs, and credentials.
+function logBrevoFailure(operation, error) {
+    let providerMessage = '';
+    try { providerMessage = String(JSON.parse(error.providerBody || '{}').message || '').replace(/[\r\n\t]+/g, ' ').slice(0, 240); } catch (_) {}
+    console.error(`[Mailer] Brevo ${operation} failed.`, {
+        statusCode: error.statusCode,
+        providerMessage: providerMessage || undefined,
+        networkError: error.statusCode ? undefined : String(error.code || error.message || 'request failed').slice(0, 120)
+    });
+}
+
+function postBrevoEmail(payload) {
+    return new Promise((resolve, reject) => {
+        const request = require('https').request('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST', headers: { accept: 'application/json', 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }
+        }, response => {
+            let body = '';
+            response.on('data', chunk => { body += chunk; });
+            response.on('end', () => {
+                if (response.statusCode >= 200 && response.statusCode < 300) return resolve(body);
+                const error = new Error(`Brevo returned HTTP ${response.statusCode}.`);
+                error.statusCode = response.statusCode;
+                error.providerBody = body;
+                reject(error);
+            });
+        });
+        request.setTimeout(12000, () => request.destroy(new Error('Brevo request timed out.')));
+        request.on('error', reject);
+        request.end(payload);
+    });
+}
+
 async function sendBookingRecoveryOtp({ to, code, expiresMinutes = 10, purpose = 'booking_recovery' }) {
     if (!hasConfiguredEmailDelivery()) return { success: false, error: 'A real email delivery provider is not configured.' };
     try {
@@ -266,18 +298,8 @@ async function sendBookingRecoveryOtp({ to, code, expiresMinutes = 10, purpose =
             const [name, address] = from.includes('<') ? [from.replace(/<.*$/, '').replace(/"/g, '').trim() || 'Stageway', from.match(/<([^>]+)>/)?.[1]] : ['Stageway', from];
             if (!address) return { success: false, error: 'Email sender is not configured.' };
             const payload = JSON.stringify({ sender: { name, email: address }, to: [{ email: to }], subject, textContent: text });
-            const response = await new Promise((resolve, reject) => {
-                const request = require('https').request('https://api.brevo.com/v3/smtp/email', {
-                    method: 'POST', headers: { accept: 'application/json', 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }
-                }, result => {
-                    let body = '';
-                    result.on('data', chunk => { body += chunk; });
-                    result.on('end', () => result.statusCode >= 200 && result.statusCode < 300 ? resolve(true) : reject(new Error(`Email provider returned HTTP ${result.statusCode}.`)));
-                });
-                request.on('error', reject);
-                request.write(payload); request.end();
-            });
-            return { success: Boolean(response) };
+            await postBrevoEmail(payload);
+            return { success: true };
         }
         if (mgClient) {
             const response = await mgClient.messages.create(process.env.MAILGUN_DOMAIN, { from, to: [to], subject, text });
@@ -286,6 +308,7 @@ async function sendBookingRecoveryOtp({ to, code, expiresMinutes = 10, purpose =
         const info = await (await getTransporter()).sendMail({ from, to, subject, text });
         return { success: true, messageId: info.messageId };
     } catch (error) {
+        if (process.env.BREVO_API_KEY) logBrevoFailure('customer OTP', error);
         return { success: false, error: 'Email delivery failed.' };
     }
 }
@@ -310,19 +333,15 @@ async function sendAccountSecurityOtp({ to, code, challengeId, purpose, expiresM
             const [name, address] = from.includes('<') ? [from.replace(/<.*$/, '').replace(/"/g, '').trim() || 'Stageway', from.match(/<([^>]+)>/)?.[1]] : ['Stageway', from];
             if (!address) return { success: false, error: 'Email sender is not configured.' };
             const payload = JSON.stringify({ sender: { name, email: address }, to: [{ email: to }], subject, textContent: text });
-            await new Promise((resolve, reject) => {
-                const request = require('https').request('https://api.brevo.com/v3/smtp/email', {
-                    method: 'POST', headers: { accept: 'application/json', 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }
-                }, result => { result.resume(); result.on('end', () => result.statusCode >= 200 && result.statusCode < 300 ? resolve() : reject(new Error('Email provider rejected message.'))); });
-                request.on('error', reject); request.write(payload); request.end();
-            });
+            await postBrevoEmail(payload);
         } else if (mgClient) {
             await mgClient.messages.create(process.env.MAILGUN_DOMAIN, { from, to: [to], subject, text });
         } else {
             await (await getTransporter()).sendMail({ from, to, subject, text });
         }
         return { success: true };
-    } catch (_) {
+    } catch (error) {
+        if (process.env.BREVO_API_KEY) logBrevoFailure('organizer security OTP', error);
         return { success: false, error: 'Email delivery failed.' };
     }
 }
