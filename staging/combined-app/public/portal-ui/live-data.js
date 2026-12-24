@@ -8,6 +8,15 @@
   const session = () => {
     try { return JSON.parse(sessionStorage.getItem('littx_user') || localStorage.getItem('littx_user') || '{}') } catch { return {} }
   }
+  const acceptGoogleRedirectToken = () => {
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const redirectedToken = fragment.get('stageway_token')
+    if (!redirectedToken) return
+    sessionStorage.setItem('littx_token', redirectedToken)
+    localStorage.setItem('littx_token', redirectedToken)
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+  }
+  acceptGoogleRedirectToken()
   const token = () => sessionStorage.getItem('littx_token') || localStorage.getItem('littx_token') || ''
   const headers = () => token() ? { 'x-auth-token': token() } : {}
   const live = { events: [], profile: null }

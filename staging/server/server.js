@@ -6405,6 +6405,129 @@ app.post('/api/portal-auth/login', loginRateLimit, browserSessionLoginGuard, asy
     }, 'token', loginAt);
 });
 
+// ==================== GOOGLE OAUTH FOR STAGEWAY PORTALS ====================
+// Google sign-in is intentionally restricted to existing approved Stageway
+// accounts. OAuth never provisions an admin, organiser, or PR identity.
+const GOOGLE_OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+const GOOGLE_PORTAL_ROUTES = { admin: '/admin/dashboard', organiser: '/organiser/dashboard', pr: '/pr/dashboard' };
+
+function googleOAuthConfig() {
+    const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+    const clientSecret = String(process.env.GOOGLE_CLIENT_SECRET || '').trim();
+    const redirectUri = String(process.env.GOOGLE_OAUTH_REDIRECT_URI || '').trim();
+    const stateSecret = String(process.env.GOOGLE_OAUTH_STATE_SECRET || clientSecret || '').trim();
+    return { clientId, clientSecret, redirectUri, stateSecret, enabled: Boolean(clientId && clientSecret && redirectUri && stateSecret) };
+}
+
+function googleStateSignature(payload, secret) {
+    return crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+}
+
+function createGoogleOAuthState(portal, secret) {
+    const payload = Buffer.from(JSON.stringify({ portal, nonce: crypto.randomBytes(24).toString('base64url'), issuedAt: Date.now() })).toString('base64url');
+    return `${payload}.${googleStateSignature(payload, secret)}`;
+}
+
+function readGoogleOAuthState(state, secret) {
+    const [payload, signature] = String(state || '').split('.');
+    if (!payload || !signature) return null;
+    const expected = googleStateSignature(payload, secret);
+    const validSignature = signature.length === expected.length && crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+    if (!validSignature) return null;
+    try {
+        const value = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+        if (!GOOGLE_PORTAL_ROUTES[value.portal] || !Number.isFinite(value.issuedAt) || Date.now() - value.issuedAt > GOOGLE_OAUTH_STATE_TTL_MS || value.issuedAt > Date.now() + 30_000) return null;
+        return value;
+    } catch (_) {
+        return null;
+    }
+}
+
+function googleLoginErrorRedirect(portal, message) {
+    const path = portal === 'pr' ? '/pr' : portal === 'organiser' ? '/organiser' : '/admin';
+    return `${path}?google_error=${encodeURIComponent(message)}`;
+}
+
+app.get('/api/auth/google/config', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    return res.json({ success: true, enabled: googleOAuthConfig().enabled });
+});
+
+app.get('/api/auth/google/start', (req, res) => {
+    const portal = String(req.query.portal || '').toLowerCase();
+    const config = googleOAuthConfig();
+    if (!GOOGLE_PORTAL_ROUTES[portal]) return res.status(400).json({ success: false, message: 'Choose a valid Stageway portal.' });
+    if (!config.enabled) return res.redirect(302, googleLoginErrorRedirect(portal, 'Google sign-in has not been configured yet.'));
+    const state = createGoogleOAuthState(portal, config.stateSecret);
+    res.cookie('stageway_google_oauth_state', state, {
+        httpOnly: true,
+        secure: secureCookieRequest(req),
+        sameSite: 'lax',
+        path: '/api/auth/google',
+        maxAge: GOOGLE_OAUTH_STATE_TTL_MS
+    });
+    const authorizationUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    authorizationUrl.search = new URLSearchParams({
+        client_id: config.clientId,
+        redirect_uri: config.redirectUri,
+        response_type: 'code',
+        scope: 'openid email profile',
+        state,
+        prompt: 'select_account'
+    }).toString();
+    return res.redirect(302, authorizationUrl.toString());
+});
+
+app.get('/api/auth/google/callback', async (req, res) => {
+    const config = googleOAuthConfig();
+    const cookieState = parseCookies(req.headers.cookie).stageway_google_oauth_state;
+    const receivedState = String(req.query.state || '');
+    const state = config.enabled && cookieState && receivedState === cookieState ? readGoogleOAuthState(receivedState, config.stateSecret) : null;
+    const portal = state?.portal || 'admin';
+    res.clearCookie('stageway_google_oauth_state', { path: '/api/auth/google' });
+    if (!state) return res.redirect(302, googleLoginErrorRedirect(portal, 'Google sign-in could not be verified. Please try again.'));
+    if (req.query.error) return res.redirect(302, googleLoginErrorRedirect(portal, 'Google sign-in was cancelled or denied.'));
+    const code = String(req.query.code || '');
+    if (!code) return res.redirect(302, googleLoginErrorRedirect(portal, 'Google did not return an authorization code.'));
+    try {
+        const tokenBody = new URLSearchParams({
+            code,
+            client_id: config.clientId,
+            client_secret: config.clientSecret,
+            redirect_uri: config.redirectUri,
+            grant_type: 'authorization_code'
+        });
+        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenBody
+        });
+        const tokens = await tokenResponse.json().catch(() => ({}));
+        if (!tokenResponse.ok || !tokens.access_token) throw new Error('Google token exchange failed.');
+        const identityResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+            headers: { Authorization: `Bearer ${tokens.access_token}` }
+        });
+        const identity = await identityResponse.json().catch(() => ({}));
+        const email = String(identity.email || '').trim().toLowerCase();
+        if (!identityResponse.ok || !email || identity.email_verified !== true) throw new Error('A verified Google email address is required.');
+        const account = (await db.getAllUsers()).find(user => String(user.email || '').trim().toLowerCase() === email);
+        const expectedRole = portal === 'admin' ? 'master_admin' : portal === 'organiser' ? 'organizer' : 'pr';
+        if (!account || account.role !== expectedRole) throw new Error(`This Google account is not approved for the ${portal === 'organiser' ? 'organiser' : portal} portal.`);
+        if (account.active === false || account.blocked || ['pending_activation', 'suspended'].includes(account.accountStatus)) throw new Error('This Stageway account is inactive. Contact an administrator.');
+        const loginAt = new Date().toISOString();
+        const token = generateToken({ userId: account.userId, role: account.role, companyId: account.companyId || (portal === 'admin' ? 'all' : 'stageway'), displayName: account.displayName || account.userId, loginAt });
+        await db.setUserSession(account.userId, {
+            token, ip: clientIp(req), loginAt, role: account.role,
+            companyId: account.companyId || (portal === 'admin' ? 'all' : 'stageway'), displayName: account.displayName || account.userId
+        });
+        await db.updateUser(account.userId, { emailVerifiedAt: account.emailVerifiedAt || new Date() }).catch(() => {});
+        // The fragment is intentionally not sent to the server. The portal consumes it
+        // once, stores the session token, and removes it from browser history.
+        return res.redirect(302, `${GOOGLE_PORTAL_ROUTES[portal]}#stageway_token=${encodeURIComponent(token)}`);
+    } catch (error) {
+        console.error('[Google OAuth]', error.message);
+        return res.redirect(302, googleLoginErrorRedirect(portal, 'Google sign-in could not complete. Use your Stageway credentials or try again.'));
+    }
+});
+
 app.post('/api/auth/login', loginRateLimit, browserSessionLoginGuard, async (req, res) => {
     const { username, password } = req.body || {};
     if (!username || !password) {
