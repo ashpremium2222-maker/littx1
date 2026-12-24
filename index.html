@@ -167,17 +167,6 @@
     color:var(--muted);
   }
 
-  /* ---------- ticker ---------- */
-  .ticker{
-    background:var(--volt); color:var(--void); overflow:hidden; white-space:nowrap;
-    border-bottom:1px solid rgba(10,9,18,.15);
-    position:relative; z-index:10;
-  }
-  .ticker-track{display:inline-flex; align-items:center; animation:ticker 32s linear infinite; padding:9px 0;}
-  .ticker-track span{font-family:'JetBrains Mono',monospace; font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase; padding:0 20px; display:inline-flex; align-items:center; gap:20px;}
-  .ticker-track span::after{content:'★'; opacity:.6;}
-  @keyframes ticker{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
-
   /* ---------- hero ---------- */
   .hero{position:relative; padding:36px 0 0; overflow:hidden;}
   .hero-glow{
@@ -412,7 +401,6 @@
     .reveal{opacity:1; transform:none; transition:none;}
     .btn:hover, .card:hover{transform:none;}
     .hero-glow, .tri, .ticket-float, .eyebrow::before, .card-hot i, .ticket-badge i, .organizer::after, .hero h1 .accent{animation:none;}
-    .ticker-track{animation:none;}
   }
 
   @media (max-width:767px){
@@ -427,8 +415,6 @@
   body{background:radial-gradient(ellipse at 78% 8%,rgba(177,27,40,.30),transparent 34%),radial-gradient(ellipse at 18% 28%,rgba(31,110,71,.32),transparent 38%),linear-gradient(160deg,#061710 0%,#0b2b20 45%,#07150f 100%);}
   header{background:rgba(5,32,22,.88);border-bottom-color:rgba(245,196,81,.25);}
   header::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;z-index:2;background:repeating-linear-gradient(90deg,#d9363e 0 30px,#fffaf0 30px 60px,#176b46 60px 90px);box-shadow:0 4px 18px rgba(245,196,81,.35);}
-  .ticker{background:linear-gradient(90deg,#b51e31,#de4650 48%,#b51e31);color:#fffaf0;border-bottom-color:rgba(255,250,240,.22);}
-  .ticker-track span::after{content:'✦';color:var(--volt);opacity:1;}
   .hero{isolation:isolate;}
   .hero::before{content:'';position:absolute;z-index:0;inset:0 0 auto;height:5px;background:repeating-linear-gradient(90deg,transparent 0 34px,rgba(245,196,81,.96) 34px 38px,transparent 38px 70px);filter:drop-shadow(0 0 7px rgba(245,196,81,.9));opacity:.78;}
   .hero-glow{background:radial-gradient(600px 480px at 82% 12%,rgba(208,41,54,.38),transparent 62%),radial-gradient(650px 520px at 8% 4%,rgba(29,122,75,.42),transparent 62%),radial-gradient(500px 360px at 48% 62%,rgba(245,196,81,.15),transparent 70%);}
@@ -447,16 +433,13 @@
   #categories .card-art{background:linear-gradient(90deg,rgba(4,24,15,.14),rgba(88,7,16,.28)),url('freshers-party-2026.png') center 44%/cover;}
   .card-go{background:#f5c451;color:#281607;}.card:hover .card-go{background:#fffaf0;color:#9d1a29;}
   .organizer{background:linear-gradient(120deg,#123d2c,#58101b 115%);border-color:rgba(245,196,81,.24);}.organizer::after{background:radial-gradient(circle,rgba(245,196,81,.28),transparent 70%);}
-  footer{background:rgba(1,18,11,.42);}.christmas-lights{position:fixed;z-index:1100;inset:0 0 auto;height:14px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 24px,rgba(255,250,240,.88) 24px 27px,transparent 27px 54px);filter:drop-shadow(0 5px 6px rgba(245,196,81,.55));opacity:.9;}
-  .snowfall{position:fixed;z-index:900;inset:0;overflow:hidden;pointer-events:none;opacity:.62;}.snowflake{position:absolute;top:-12vh;color:#fff;text-shadow:0 0 8px rgba(255,255,255,.82);font-size:var(--size);left:var(--left);animation:snowfall var(--duration) linear var(--delay) infinite;}@keyframes snowfall{to{transform:translate3d(var(--drift),112vh,0) rotate(360deg);}}@media (prefers-reduced-motion: reduce){.snowflake{animation:none;display:none;}}
+  footer{background:rgba(1,18,11,.42);}
 </style>
 </head>
 <body>
 
 <div class="grain"></div>
 <div class="cursor-glow" id="cursorGlow"></div>
-<div class="christmas-lights" aria-hidden="true"></div>
-<div class="snowfall" aria-hidden="true" id="snowfall"></div>
 
 <!-- Mobile Offcanvas Menu (ROOT LEVEL TO PREVENT STACKING CONTEXT CLIPPING) -->
 <div class="offcanvas offcanvas-end offcanvas-dark" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
@@ -526,16 +509,6 @@
     </div>
   </nav>
 </header>
-
-<div class="ticker">
-  <div class="ticker-track" id="tickerTrack">
-    <span>LIVE EVENTS · TICKETS · EXPERIENCES</span>
-    <span>LIVE EVENTS · TICKETS · EXPERIENCES</span>
-    <span>LIVE EVENTS · TICKETS · EXPERIENCES</span>
-    <span>LIVE EVENTS · TICKETS · EXPERIENCES</span>
-    <span>LIVE EVENTS · TICKETS · EXPERIENCES</span>
-  </div>
-</div>
 
 <main>
   <!-- HERO -->
