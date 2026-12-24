@@ -332,6 +332,7 @@ const bookingRecoveryVerifyRateLimit = rateLimit({ limit: 10, windowMs: 15 * 60 
 const viboraIdentityRequestRateLimit = rateLimit({ limit: 3, windowMs: 15 * 60 * 1000, keyPrefix: 'vibora-identity-request' });
 const viboraIdentityVerifyRateLimit = rateLimit({ limit: 10, windowMs: 15 * 60 * 1000, keyPrefix: 'vibora-identity-verify' });
 const viboraSocialRateLimit = rateLimit({ limit: 30, windowMs: 15 * 60 * 1000, keyPrefix: 'vibora-social' });
+const viboraGoogleNativeRateLimit = rateLimit({ limit: 20, windowMs: 15 * 60 * 1000, keyPrefix: 'vibora-google-native' });
 const organizerApplicationRateLimit = rateLimit({ limit: 5, windowMs: 60 * 60 * 1000, keyPrefix: 'organizer-application' });
 const organizerVerificationRateLimit = rateLimit({ limit: 10, windowMs: 15 * 60 * 1000, keyPrefix: 'organizer-verification' });
 const invitationAcceptanceRateLimit = rateLimit({ limit: 10, windowMs: 15 * 60 * 1000, keyPrefix: 'event-invitation-acceptance' });
@@ -388,6 +389,7 @@ const db = require('./db');
 const { issueOtp, verifyOtp } = require('./booking-otp');
 const { issueCustomerTicketToken, verifyCustomerTicketToken } = require('./ticket-access');
 const { issueViboraSession, verifyViboraSession } = require('./vibora-auth');
+const { verifyGoogleIdToken } = require('./google-id-token');
 const { generateTicketId, buildTicketPdf: buildTicketPdfRaw, buildQrDataUrl, buildQrBuffer, TICKETS_DIR } = require('./ticket');
 const { sendTicketEmail: sendTicketEmailRaw, sendBookingRecoveryOtp, sendAccountSecurityOtp, sendEventInvitation, sendViboraProactiveMessage, hasConfiguredEmailDelivery } = require('./mailer');
 const { sendTicketWhatsApp, getWhatsAppConfigurationStatus } = require('./whatsapp-service');
@@ -4880,6 +4882,54 @@ app.post('/api/vibora/auth/verify', viboraIdentityVerifyRateLimit, async (req, r
         res.set('Cache-Control', 'no-store');
         return res.json({ success: true, token, profile: publicViboraProfile(profile, true), newBuyer });
     } catch (_) { return res.status(503).json({ success: false, message: 'Stageway profile storage is temporarily unavailable.' }); }
+});
+
+// Native Android Google sign-in verifies the Google ID token here and returns
+// the same customer session used by the web buyer app. Staff access is never
+// granted through this customer-only endpoint.
+app.post('/api/auth/google/native', viboraGoogleNativeRateLimit, async (req, res) => {
+    const config = googleOAuthConfig();
+    const token = String(req.body?.idToken || req.body?.id_token || req.body?.credential || '');
+    const sessionSecret = process.env.BOOKING_OTP_SECRET;
+    const androidClientId = String(process.env.GOOGLE_ANDROID_CLIENT_ID || '').trim();
+    if (!config.clientId || !sessionSecret || sessionSecret.length < 32) {
+        return res.status(503).json({ success: false, message: 'Google sign-in is temporarily unavailable.' });
+    }
+    if (!token || token.length > 8192) return res.status(400).json({ success: false, message: 'A valid Google credential is required.' });
+    try {
+        const identity = await verifyGoogleIdToken(token, {
+            audiences: [config.clientId],
+            authorizedParties: androidClientId ? [androidClientId] : [],
+        });
+        if (!identity) return res.status(401).json({ success: false, message: 'Google sign-in could not be verified. Please try again.' });
+
+        let profile = await db.ViboraProfile.findOne({ email: identity.email }).lean();
+        let newBuyer = false;
+        if (!profile) {
+            try {
+                profile = await db.ViboraProfile.create({
+                    email: identity.email,
+                    viboraId: `VIB-${crypto.randomBytes(5).toString('hex').toUpperCase()}`,
+                    displayName: identity.name || identity.email.split('@')[0].slice(0, 48),
+                    avatarUrl: identity.picture,
+                    sessionVersion: 1,
+                });
+                profile = profile.toObject ? profile.toObject() : profile;
+                newBuyer = true;
+            } catch (createError) {
+                if (createError?.code !== 11000) throw createError;
+                profile = await db.ViboraProfile.findOne({ email: identity.email }).lean();
+                if (!profile) throw createError;
+            }
+        }
+        const sessionToken = issueViboraSession({ email: identity.email, sessionVersion: profile.sessionVersion || 1, secret: sessionSecret });
+        if (!sessionToken) return res.status(503).json({ success: false, message: 'Stageway sign-in is temporarily unavailable.' });
+        res.set('Cache-Control', 'no-store');
+        return res.json({ success: true, token: sessionToken, profile: publicViboraProfile(profile, true), newBuyer });
+    } catch (error) {
+        console.error('[Google native auth] Verification or profile creation failed:', error.message);
+        return res.status(503).json({ success: false, message: 'Google sign-in is temporarily unavailable.' });
+    }
 });
 
 app.get('/api/vibora/profile', requireViboraIdentity, (req, res) => {
