@@ -6523,6 +6523,7 @@ app.get('/api/auth/google/callback', async (req, res) => {
         const displayName = String(identity.name || email.split('@')[0]).trim().slice(0, 48) || 'Stageway guest';
         const picture = /^https:\/\//i.test(String(identity.picture || '')) ? String(identity.picture).slice(0, 500) : '';
         let profile = await db.ViboraProfile.findOne({ email }).lean();
+        const createdBuyerProfile = !profile;
         if (!profile) {
             profile = await db.ViboraProfile.create({
                 email,
@@ -6537,7 +6538,8 @@ app.get('/api/auth/google/callback', async (req, res) => {
         if (!token) throw new Error('Stageway sign-in is not configured.');
         // The fragment is intentionally never sent to the server. The customer app
         // stores it locally, removes it from history, then retrieves ticket history.
-        return res.redirect(302, `${GOOGLE_CUSTOMER_ROUTE}#stageway_vibora_token=${encodeURIComponent(token)}`);
+        const firstAccountFlag = createdBuyerProfile ? '&stageway_new_customer=1' : '';
+        return res.redirect(302, `${GOOGLE_CUSTOMER_ROUTE}#stageway_vibora_token=${encodeURIComponent(token)}${firstAccountFlag}`);
     } catch (error) {
         console.error('[Google OAuth]', error.message);
         return res.redirect(302, googleLoginErrorRedirect('Google sign-in could not complete. Please try again.'));
