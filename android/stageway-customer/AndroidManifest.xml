@@ -1,5 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="in.littx.customer" android:versionCode="5" android:versionName="1.4">
-<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <uses-permission android:name="android.permission.INTERNET"/>
 <application android:label="Stageway" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar">
 <activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden">

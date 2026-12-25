@@ -1,0 +1,49 @@
+plugins {
+  id 'com.android.application' version '9.5.3'
+}
+
+def previewKeystore = System.getenv('KEYSTORE_PATH')
+android {
+  namespace 'in.littx.customer'
+  compileSdk 37
+
+  defaultConfig {
+    applicationId 'in.littx.customer'
+    minSdk 24
+    targetSdk 34
+    versionCode 6
+    versionName '1.5'
+  }
+
+  sourceSets {
+    main {
+      java.srcDirs = ['src']
+      assets.srcDirs = ['assets']
+      res.srcDirs = ['res']
+      manifest.srcFile 'AndroidManifest.xml'
+    }
+  }
+
+  signingConfigs {
+    preview {
+      if (!previewKeystore) throw new GradleException('Set KEYSTORE_PATH to the preview signing keystore.')
+      storeFile file(previewKeystore)
+      storePassword System.getenv('KEYSTORE_PASSWORD') ?: 'android'
+      keyAlias System.getenv('KEY_ALIAS') ?: 'test'
+      keyPassword System.getenv('KEYSTORE_PASSWORD') ?: 'android'
+    }
+  }
+  buildTypes {
+    debug { signingConfig signingConfigs.preview }
+    release {
+      signingConfig signingConfigs.preview
+      minifyEnabled false
+    }
+  }
+}
+
+dependencies {
+  implementation 'androidx.credentials:credentials:1.6.0'
+  implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+  implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
+}
