@@ -637,8 +637,18 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 /* phone fixes: focus box, header strip, search width, keyboard */
 .field input,.msg-search input,#chatForm input,.field input:focus-visible,.msg-search input:focus-visible,#chatForm input:focus-visible{outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
 .msg-search:focus-within,#chatForm:focus-within{border-color:rgba(49,231,200,.7)}
+/* Keep the focus ring on the rounded field container, never on the inner text box. */
+.msg-search input:focus,.msg-search input:focus-visible,#chatForm input:focus,#chatForm input:focus-visible{outline:0!important;border:0!important;box-shadow:none!important;-webkit-appearance:none;appearance:none;border-radius:0!important}
+.msg-search:focus-within,#chatForm:focus-within{outline:0!important;box-shadow:0 0 0 3px rgba(49,231,200,.1),0 15px 45px rgba(0,0,0,.25)}
 .view>.hd,.view>.sbar{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:0!important}
 .sbar{box-sizing:border-box;max-width:100%}.sbar .field{flex:1 1 0;min-width:0;width:0}.sbar .back{flex:none}
+/* search bar: back button + field that always ends at the right margin */
+.view#search>.sbar{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;gap:10px;width:100%!important;max-width:980px;margin:0 auto!important;padding:var(--st) 18px 0!important;box-sizing:border-box!important}
+.view#search>.sbar>.back{width:48px;height:48px;margin:0}
+.view#search>.sbar>.field{width:100%!important;min-width:0!important;max-width:100%;margin:0!important;box-sizing:border-box!important}
+.view#search>.sbar>.field input{width:100%!important;min-width:0!important;text-overflow:ellipsis}
+#sseg button{white-space:nowrap}
+@media(max-width:380px){#sseg button{font-size:12.5px;padding-inline:6px}}
 body.typing .dock{display:none!important}
 </style>
 </head>

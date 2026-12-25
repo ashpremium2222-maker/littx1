@@ -410,30 +410,7 @@
     .organizer{padding:28px 20px;}
     }
 
-  /* ---------- Christmas seasonal skin ---------- */
-  :root{--void:#071a14;--void-2:#0c2b20;--void-3:#123b2a;--paper:#fffaf0;--volt:#f5c451;--magenta:#d9363e;--violet:#c92845;--cyan:#8bd7bb;--line:rgba(255,250,240,.16);--line-soft:rgba(255,250,240,.09);--muted:rgba(255,250,240,.7);}
-  body{background:radial-gradient(ellipse at 78% 8%,rgba(177,27,40,.30),transparent 34%),radial-gradient(ellipse at 18% 28%,rgba(31,110,71,.32),transparent 38%),linear-gradient(160deg,#061710 0%,#0b2b20 45%,#07150f 100%);}
-  header{background:rgba(5,32,22,.88);border-bottom-color:rgba(245,196,81,.25);}
-  header::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;z-index:2;background:repeating-linear-gradient(90deg,#d9363e 0 30px,#fffaf0 30px 60px,#176b46 60px 90px);box-shadow:0 4px 18px rgba(245,196,81,.35);}
-  .hero{isolation:isolate;}
-  .hero::before{content:'';position:absolute;z-index:0;inset:0 0 auto;height:5px;background:repeating-linear-gradient(90deg,transparent 0 34px,rgba(245,196,81,.96) 34px 38px,transparent 38px 70px);filter:drop-shadow(0 0 7px rgba(245,196,81,.9));opacity:.78;}
-  .hero-glow{background:radial-gradient(600px 480px at 82% 12%,rgba(208,41,54,.38),transparent 62%),radial-gradient(650px 520px at 8% 4%,rgba(29,122,75,.42),transparent 62%),radial-gradient(500px 360px at 48% 62%,rgba(245,196,81,.15),transparent 70%);}
-  .eyebrow{color:#ffe095;border-color:rgba(245,196,81,.54);background:rgba(245,196,81,.10);}
-  .eyebrow::before{background:#d9363e;box-shadow:0 0 12px #f5c451;}
-  .hero h1 .accent{background:linear-gradient(90deg,#fffaf0,#f5c451,#fffaf0);background-size:200% auto;-webkit-background-clip:text;background-clip:text;}
-  .hero h1 .accent2{color:#f26969;}
-  .btn-volt{background:linear-gradient(135deg,#d9363e,#a91b2a)!important;color:#fffaf0!important;box-shadow:0 8px 20px rgba(123,10,23,.26);}
-  .btn-volt:hover{box-shadow:0 12px 30px -6px rgba(217,54,62,.68);color:#fffaf0!important;}
-  .btn-ghost:hover{border-color:#f5c451!important;color:#ffe095!important;}
-  .searchcard,.ticket3d,.card,.step{background:linear-gradient(145deg,rgba(15,61,42,.90),rgba(5,31,21,.92));border-color:rgba(245,196,81,.22);}
-  .ticket3d{box-shadow:0 28px 60px -18px rgba(217,54,62,.45),0 15px 40px -10px rgba(25,122,74,.36);}
-  .ticket-badge{background:#d9363e;}.ticket-stub span,.tag{color:#ffe095;}
-  #events{background:linear-gradient(180deg,rgba(255,250,240,.025),transparent);}.card[data-accent="magenta"]{--glow:rgba(217,54,62,.48);}.card:hover{border-color:rgba(245,196,81,.62);}
-  .card-hot{background:rgba(100,11,24,.78);border-color:rgba(245,196,81,.55);}.card-hot i{background:#f5c451;box-shadow:0 0 10px #f5c451;}
-  #categories .card-art{background:linear-gradient(90deg,rgba(4,24,15,.14),rgba(88,7,16,.28)),url('freshers-party-2026.png') center 44%/cover;}
-  .card-go{background:#f5c451;color:#281607;}.card:hover .card-go{background:#fffaf0;color:#9d1a29;}
-  .organizer{background:linear-gradient(120deg,#123d2c,#58101b 115%);border-color:rgba(245,196,81,.24);}.organizer::after{background:radial-gradient(circle,rgba(245,196,81,.28),transparent 70%);}
-  footer{background:rgba(1,18,11,.42);}
+  @media (max-width:700px){ .hero-mark{display:none} }
 </style>
 </head>
 <body>
@@ -516,7 +493,7 @@
   <!-- HERO -->
   <section class="hero">
     <div class="hero-glow"></div>
-    <img class="hero-mark" src="" alt="Stageway mark">
+    <img class="hero-mark" src="/stageway-logo-clear.png" alt="Stageway mark">
 
     <div class="tri t1"><svg viewBox="0 0 100 100" fill="none"><polygon points="50,10 90,90 10,90" fill="var(--volt)" opacity="0.7"/></svg></div>
     <div class="tri t2"><svg viewBox="0 0 100 100" fill="none"><polygon points="50,10 90,90 10,90" fill="var(--magenta)" opacity="0.6"/></svg></div>
