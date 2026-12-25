@@ -80,11 +80,13 @@
 
   async function request(url, retry = true) {
     const response = await fetch(url, { headers: headers(), credentials: 'include', cache: 'no-store' })
-    if (response.status === 401 && retry) {
+    const data = await response.json().catch(() => ({}))
+    const authMessage = String(data.message || '')
+    const sessionIsInvalid = /session (?:has ended|expired|invalid|is missing)|cookie session is missing|cookie authentication is disabled|access denied: invalid admin credentials/i.test(authMessage)
+    if (response.status === 401 && retry && sessionIsInvalid) {
       window.location.replace(loginUrl())
       throw new Error('Your session has ended. Please sign in again.')
     }
-    const data = await response.json().catch(() => ({}))
     if (!response.ok || !data.success) throw new Error(data.message || `Live data is unavailable (${response.status}).`)
     return data
   }
