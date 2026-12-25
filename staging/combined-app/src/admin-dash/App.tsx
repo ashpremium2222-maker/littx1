@@ -221,9 +221,14 @@ export default function App({ isPresentation = false }: AppProps) {
 
       const res = await fetch(url, { headers })
       const data = await res.json().catch(() => ({}))
-      if (res.status === 401 || !res.ok || !data.success) {
+      if (res.status === 401) {
         const errReason = data.message || 'Access Denied: Admin key invalid.'
         handleLogout(errReason)
+        return false
+      }
+      if (!res.ok || !data.success) {
+        console.error('Dashboard refresh failed; keeping the current session:', data.message || res.status)
+        setAuthChecking(false)
         return false
       }
       const fetchedSales = data.sales || []

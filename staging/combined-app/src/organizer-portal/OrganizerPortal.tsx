@@ -116,7 +116,7 @@ export default function OrganizerPortal({ onLogout }: { onLogout: () => void }) 
           await new Promise(r => setTimeout(r, 600))
           return await loadData(true)
         }
-        if (data.message && data.message.toLowerCase().includes('session')) {
+        if (res.status === 401) {
           sessionStorage.removeItem('littx_user')
           sessionStorage.removeItem('littx_token')
           localStorage.removeItem('littx_user')

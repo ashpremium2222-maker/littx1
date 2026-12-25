@@ -626,6 +626,20 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   #seats .bbar{left:50%;right:auto;bottom:0;width:min(calc(100% - 64px),1080px);min-height:104px;padding:20px 28px calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);border:1px solid rgba(49,231,200,.26);border-bottom:0;border-radius:28px 28px 0 0;background:linear-gradient(180deg,rgba(20,16,38,.72),rgba(10,9,18,.98) 70%);box-shadow:0 -16px 48px rgba(0,0,0,.24);backdrop-filter:blur(22px)}
   #seats .bbar .go{min-width:176px;justify-content:center}
 }
+.sbar .field{min-width:0}
+/* mobile polish */
+[hidden]{display:none!important}
+.r2 .in{min-width:0}.r2 .in b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.bbar:not(.col){background:linear-gradient(180deg,rgba(10,9,18,0),#0A0912 40%,#0A0912)}
+#cityB{min-height:40px}[data-all]{min-height:36px;padding:0 6px}
+#oF{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none}#oF .chx{flex:none}
+.av2{max-width:100%;overflow:hidden;padding:3px}
+/* phone fixes: focus box, header strip, search width, keyboard */
+.field input,.msg-search input,#chatForm input,.field input:focus-visible,.msg-search input:focus-visible,#chatForm input:focus-visible{outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+.msg-search:focus-within,#chatForm:focus-within{border-color:rgba(49,231,200,.7)}
+.view>.hd,.view>.sbar{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:0!important}
+.sbar{box-sizing:border-box;max-width:100%}.sbar .field{flex:1 1 0;min-width:0;width:0}.sbar .back{flex:none}
+body.typing .dock{display:none!important}
 </style>
 </head>
 <body>
@@ -660,7 +674,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   <div class="chat-suggestions" id="chatSuggestions" aria-label="Suggested messages">
     <button type="button" data-prompt="Find events for my vibe">Find events</button><button type="button" data-prompt="Give me an outfit idea for a concert">Outfit ideas</button><button type="button" data-prompt="How do I break the ice at an event?">Break the ice</button><button type="button" data-prompt="Let’s play truth or dare">Truth or dare</button><button type="button" data-prompt="Play would you rather with me">Would you rather</button><button type="button" data-prompt="Roast me, keep it playful">Roast me</button><button type="button" data-ai-prefs>Personalize</button><button type="button" data-ai-social>Vibe matches</button><button type="button" data-ai-inbox>Messages</button>
   </div>
-  <form class="chat-compose" id="chatForm"><input id="q" placeholder="Ask about events, prices, or venues…" autocomplete="off" aria-label="Message Stageway AI"><button id="mic" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7zM11 13l9-9"/></svg></button></form>
+  <form class="chat-compose" id="chatForm"><input id="q" placeholder="Ask about events…" autocomplete="off" aria-label="Message Stageway AI"><button id="mic" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7zM11 13l9-9"/></svg></button></form>
   <p class="ai-data-note">Replies use Google Gemini. On its free tier, Google may use prompts to improve products. Please don’t share sensitive information.</p>
 </section>
 
@@ -691,7 +705,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <section class="view off" id="search">
   <div class="sbar"><button class="gb back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="field" id="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="sq" placeholder="Search events, artists, venues…" autocomplete="off"><button class="x" id="sx" aria-label="Clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+    <div class="field" id="field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="sq" placeholder="Search events…" autocomplete="off"><button class="x" id="sx" aria-label="Clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
   <div class="sseg" id="sseg"><i></i><button data-m="name" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search by name</button><button data-m="ai"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>AI picks</button></div>
   <div class="body"><div class="sres" id="sres"></div><div style="height:130px"></div></div>
   <div class="bbar sb-hide" id="sbar"><div><small>Want to refine it?</small><strong style="font-size:18px">Chat with Stageway AI</strong></div><button class="go" id="sai">Open chat</button></div>
@@ -752,7 +766,7 @@ const SNAP=e=>({t:e.t,date:e.date,venue:e.venue,art:e.art,a:e.a,b:e.b,c:e.c});
 const ago=ts=>{const m=Math.round((Date.now()-ts)/6e4);return m<1?'now':m<60?m+'m':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+'d'};
 const H=36e5,DEF=()=>({user:{name:'Guest',email:'',phone:'',av:0},onboarded:0,saved:[],follows:[],waitlist:[],
   cards:[],pm:null,promo:null,pts:0,gift:0,city:'Pune',lang:'English',theme:'dark',
-  set:{push:1,email:1,sms:0,faceid:1,tfa:0,alerts:1,rem:1,drops:1,near:1,friends:0,promo:1},ratings:{},F:{sort:'rec',date:'any',maxP:3e6,km:200,g:[]},
+  set:{push:1,email:1,sms:0,faceid:1,tfa:0,alerts:1,rem:1,drops:1,near:1,friends:0,promo:1},ratings:{},F:{sort:'rec',date:'any',maxP:1e4,km:200,g:[]},
   notifs:[],hist:[]});
 let ST;try{ST=JSON.parse(localStorage.getItem('vibora.st')||'null')}catch(e){}
 {const d=DEF();ST=Object.assign(d,ST||{});ST.set=Object.assign(DEF().set,ST.set);ST.F=Object.assign(DEF().F,ST.F);ST.user=Object.assign({},d.user,ST.user||{});ST.aiPrefs=Object.assign({rememberChats:false,rememberText:'',personality:'playful'},ST.aiPrefs||{});if(ST.user.email==='alex.morgan@mail.com'){ST.cards=[];ST.hist=[];ST.pts=0;ST.gift=0;ST.saved=[];ST.notifs=[]}ST.cards=[];ST.hist=[];ST.pts=0;ST.gift=0;ST.saved=[];ST.notifs=[]; }
@@ -790,11 +804,11 @@ const isSaved=i=>ST.saved.includes(i);
 function toggleSave(i){const on=!isSaved(i);ST.saved=on?[...ST.saved,i]:ST.saved.filter(x=>x!==i);save();buzz(on?[8,30,8]:5);
   document.querySelectorAll(`.hrt[data-h="${i}"]`).forEach(b=>{b.classList.toggle('on',on);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')});
   toast(on?'Saved to your list':'Removed from saved',on?'♥':'×');if(stack[stack.length-1]==='saved')setTimeout(()=>R.saved(),350)}
-function applyF(e,f){if(f.maxP<3e6&&e.price>f.maxP)return false;if(f.km<200&&e.km>f.km)return false;if(f.g.length&&!f.g.some(g=>e.tg.includes(g)||e.cat===g))return false;
+function applyF(e,f){if(f.maxP<1e4&&e.price>f.maxP)return false;if(f.km<200&&e.km>f.km)return false;if(f.g.length&&!f.g.some(g=>e.tg.includes(g)||e.cat===g))return false;
   const d=Math.round((sod(e.dt)-sod(new Date()))/864e5);if(f.date==='today'&&d>0)return false;if(f.date==='week'&&d>7)return false;if(f.date==='weekend'&&![0,6].includes(e.dt.getDay()))return false;if(f.date==='month'&&d>31)return false;return true}
 function list(){const k=CATS[cat],f=ST.F;let L=E.map((e,i)=>({e,i})).filter(({e})=>(cat===0||e.tg.includes(k))&&e.city===ST.city&&applyF(e,f));
   if(f.sort==='date')L.sort((a,b)=>a.e.dt-b.e.dt);if(f.sort==='price')L.sort((a,b)=>a.e.price-b.e.price);if(f.sort==='pop')L.sort((a,b)=>b.e.going-a.e.going);return L}
-const fCount=f=>(f.sort!=='rec')+(f.date!=='any')+(f.maxP<3e6)+(f.km<200)+(f.g.length?1:0);
+const fCount=f=>(f.sort!=='rec')+(f.date!=='any')+(f.maxP<1e4)+(f.km<200)+(f.g.length?1:0);
 const cityLabel=()=>{$('cityN').textContent=ST.city;const n=fCount(ST.F);$('fBtn').classList.toggle('has',n>0);$('fcnt').textContent=n};
 const skelHTML=()=>`<div class="col"><div class="skl" style="height:190px"></div><div class="skl" style="height:240px"></div></div><div class="col"><div class="skl" style="height:260px"></div><div class="skl" style="height:170px"></div></div>`;
 function refreshHome(ms=700){if(!ms){renderMas();return}$('mas').innerHTML=skelHTML();clearTimeout(refreshHome.t);refreshHome.t=setTimeout(renderMas,ms)}
@@ -802,11 +816,11 @@ function openFilters(){let f=JSON.parse(JSON.stringify(ST.F));const cnt=()=>E.fi
   const chips=(arr,sel)=>arr.map(([k,n])=>`<button class="chx${sel(k)?' on':''}" data-k="${k}">${n}</button>`).join('');
   sheet(`<h3>Filters</h3><span class="lbl2">SORT BY</span><div class="wrap" id="fS">${chips([['rec','Recommended'],['date','Soonest'],['price','Price: low to high'],['pop','Most popular']],k=>f.sort===k)}</div>
     <span class="lbl2">DATE</span><div class="wrap" id="fD">${chips([['any','Any time'],['today','Today'],['week','This week'],['weekend','Weekends'],['month','This month']],k=>f.date===k)}</div>
-    <span class="lbl2">MAX PRICE</span><div class="rgv"><span>IDR 0</span><b id="fPv"></b></div><input type="range" class="rg" id="fP" min="100000" max="3000000" step="50000" value="${f.maxP}">
+    <span class="lbl2">MAX PRICE</span><div class="rgv"><span>₹0</span><b id="fPv"></b></div><input type="range" class="rg" id="fP" min="0" max="10000" step="100" value="${f.maxP}">
     <span class="lbl2">DISTANCE</span><div class="rgv"><span>0 km</span><b id="fKv"></b></div><input type="range" class="rg" id="fK" min="2" max="200" step="1" value="${f.km}">
     <span class="lbl2">GENRE</span><div class="wrap" id="fG">${chips(GEN.map(g=>[g,g]),k=>f.g.includes(k))}</div>
     <div style="display:flex;gap:10px;margin-top:22px"><button class="go ghost" id="fR">Reset</button><button class="go full" id="fA" style="flex:1"></button></div>`,()=>{
-    const upd=()=>{$('fPv').textContent=f.maxP>=3e6?'Any':'IDR '+short(f.maxP);$('fKv').textContent=f.km>=200?'Any':f.km+' km';const n=cnt();$('fA').textContent=`Show ${n} event${n===1?'':'s'}`};
+    const upd=()=>{$('fPv').textContent=f.maxP>=1e4?'Any':'₹'+short(f.maxP);$('fKv').textContent=f.km>=200?'Any':f.km+' km';const n=cnt();$('fA').textContent=`Show ${n} event${n===1?'':'s'}`};
     const single=(id,key)=>{$(id).onclick=e=>{const b=e.target.closest('.chx');if(!b)return;f[key]=b.dataset.k;[...$(id).children].forEach(c=>c.classList.toggle('on',c===b));buzz(5);upd()}};single('fS','sort');single('fD','date');
     $('fG').onclick=e=>{const b=e.target.closest('.chx');if(!b)return;const g=b.dataset.k;f.g=f.g.includes(g)?f.g.filter(x=>x!==g):[...f.g,g];b.classList.toggle('on');buzz(5);upd()};
     $('fP').oninput=e=>{f.maxP=+e.target.value;upd()};$('fK').oninput=e=>{f.km=+e.target.value;upd()};
@@ -859,7 +873,7 @@ function setDetail(i,first){cur=i;const e=E[i];
   const t=document.querySelector(`.th[data-i="${i}"]`);if(t)setTimeout(()=>$('thumbs').scrollTo({left:t.offsetLeft-$('thumbs').clientWidth/2+t.offsetWidth/2,behavior:first?'auto':'smooth'}),30);
   $('hart').innerHTML=art(e)+`${e.soldout?'<span class="pillb" style="position:absolute;left:12px;top:12px;z-index:5;background:rgba(10,9,18,.92);color:#F5F2EA">SOLD OUT</span>':''}<button class="hrt${isSaved(i)?' on':''}" data-h="${i}" aria-label="Save">${I('heart')}</button><button class="hrt" id="shBtn" style="right:58px" aria-label="Share">${I('share')}</button><div class="going" id="goingB" style="cursor:pointer"><span class="av">${avs(3)}</span><span style="margin-left:14px" id="gc"></span></div>`;
   $('hart').classList.remove('sw');void $('hart').offsetWidth;$('hart').classList.add('sw');
-  count($('gc'),e.going,v=>(v>=1000?(v/1000).toFixed(1)+'K':Math.round(v))+' people are going',900);
+  $('goingB').hidden=!(e.going>0);count($('gc'),e.going,v=>(v>=1000?(v/1000).toFixed(1)+'K':Math.round(v))+' people are going',900);
   $('tags').innerHTML=e.tg.map(x=>`<span class="tg">${x}</span>`).join('')+`<span class="tg org">${esc(e.organizerName||'Stageway')}</span>`;$('dT').textContent=e.t;$('dD').textContent=e.d;
   const prices=saleTiers(e).map(tier=>tier.price);$('dP').textContent=prices.length?(prices.length===1?inr(prices[0]):`${inr(Math.min(...prices))} – ${inr(Math.max(...prices))}`):'Ticket sales unavailable';$('dV').textContent=e.venue;
   ['tags','dT','dD'].forEach(k=>{const x=$(k);x.classList.remove('sw');void x.offsetWidth;x.classList.add('sw')});
@@ -992,11 +1006,11 @@ const priceR=e=>({html:`<div class="pr">from<strong>${short(e.price)}</strong></
 function renderSearch(){const raw=$('sq').value,q=raw.trim(),box=$('sres'),ai=smode==='ai';
   $('field').classList.toggle('has',!!raw);$('sseg').classList.toggle('ai',ai);
   document.querySelectorAll('#sseg button').forEach(b=>b.classList.toggle('on',b.dataset.m===smode));
-  $('sbar').classList.toggle('sb-hide',!(ai&&q));$('sq').placeholder=ai?'Describe your vibe…':'Search events, artists, venues…';
+  $('sbar').classList.toggle('sb-hide',!(ai&&q));$('sq').placeholder=ai?'Describe your vibe…':'Search events…';
   clearTimeout(aiT);
   if(!ai){
-    if(!q){box.innerHTML=`<div class="lbl"><span>Recent</span></div><div class="chips2">${recents.map((r,n)=>`<button class="cp" data-q="${r}" style="--n:${n}">${IC_X}${r}</button>`).join('')}</div>
-      <div class="lbl"><span>Upcoming events</span><span>${E.length} live</span></div>${[...E.keys()].sort((a,b)=>E[a].dt-E[b].dt).slice(0,4).map((i,n)=>row(E[i],i,n,`<small>${E[i].cat} · ${E[i].date}</small>`,priceR(E[i]))).join('')}`;return}
+    if(!q){box.innerHTML=`${recents.length?'<div class="lbl"><span>Recent</span></div>':''}<div class="chips2">${recents.map((r,n)=>`<button class="cp" data-q="${r}" style="--n:${n}">${IC_X}${r}</button>`).join('')}</div>
+      <div class="lbl"><span>Upcoming events</span><span>${E.length} live</span></div>${E.length?'':'<p style="padding:28px 18px;text-align:center;opacity:.65">No upcoming events yet. Check back soon.</p>'}${[...E.keys()].sort((a,b)=>E[a].dt-E[b].dt).slice(0,4).map((i,n)=>row(E[i],i,n,`<small>${E[i].cat} · ${E[i].date}</small>`,priceR(E[i]))).join('')}`;return}
     const toks=q.toLowerCase().split(/\s+/),res=E.map((e,i)=>({e,i,h:(e.t+' '+e.cat+' '+e.venue+' '+e.tg.join(' ')).toLowerCase()})).filter(x=>toks.every(t=>x.h.includes(t)))
       .sort((a,b)=>b.e.t.toLowerCase().includes(toks[0])-a.e.t.toLowerCase().includes(toks[0]));
     box.innerHTML=res.length?`<div class="lbl"><span>${res.length} result${res.length>1?'s':''}</span><span>by name</span></div>`+res.map(({e,i},n)=>row(e,i,n,`<small>${hl(e.cat,q)} · ${e.date}</small><small>${hl(e.venue,q)}</small>`,priceR(e),q)).join('')
@@ -1113,8 +1127,8 @@ const PROMOS={VIBE10:{pct:10,t:'10% off',d:'On any event'},WELCOME50K:{flat:200,
 function fees(){const sub=amount(),e=E[cur],fee=Math.round(sub*.05),tax=Math.round((sub+fee)*.11);let disc=0;const p=ST.promo&&PROMOS[ST.promo];
   if(p&&(!p.only||e.cat===p.only||e.tg.includes(p.only)))disc=p.pct?Math.round(sub*p.pct/100):Math.min(p.flat,sub);const gift=Math.min(ST.gift,sub+fee+tax-disc);return{sub,fee,tax,disc,gift,total:sub+fee+tax-disc-gift}}
 const BR={visa:'VISA',mc:'MC',amex:'AMEX'};
-const pmLabel=()=>{const c=ST.cards.find(x=>x.id===ST.pm);return c?`${BR[c.brand]} •••• ${c.last4}`:'Apple Pay'};
-function pmRows(act=true){return `<div class="pm${ST.pm==='apple'?' on':''}" data-p="apple"><span class="cbr">Pay</span><div class="lrt"><b>Apple Pay</b><small>Authorize with Face ID</small></div><i class="rd"></i></div>`+
+const pmLabel=()=>{const c=ST.cards.find(x=>x.id===ST.pm);return c?`${BR[c.brand]} •••• ${c.last4}`:'UPI'};
+function pmRows(act=true){return `<div class="pm${ST.pm==='apple'?' on':''}" data-p="apple"><span class="cbr">UPI</span><div class="lrt"><b>UPI</b><small>Pay with any UPI app</small></div><i class="rd"></i></div>`+
   ST.cards.map(c=>`<div class="pm${ST.pm===c.id?' on':''}" data-p="${c.id}"><span class="cbr ${c.brand}">${BR[c.brand]}</span><div class="lrt"><b>•••• ${c.last4}</b><small>Expires ${c.exp}${c.last4==='0002'?' · demo: gets declined':''}</small></div><i class="rd"></i></div>`).join('')+
   `<div class="pm add" id="pAdd"><span class="cbr">+</span><div class="lrt"><b>Add new card</b></div></div>`}
 let holdEnd=0,holdI=0,holdS=0;
@@ -1196,7 +1210,7 @@ R.refund=id=>{rfO=allOrders().find(x=>x.id==id);rfR='';const h=(E[rfO.ev].dt-new
   $('refundF').style.display='';$('rfGo').disabled=true;
   $('refundB').innerHTML=`<div class="hold" style="${pct?'':'background:rgba(49,231,200,.12);border-color:rgba(49,231,200,.4)'}"><div class="bigi ${pct>50?'g':pct?'a':'r'}" style="margin:0;width:54px;height:54px;box-shadow:none;flex:none">${I(pct?'check':'x')}</div><div><b>${pct?`${pct}% refund available`:'Not eligible for a refund'}</b><small>${pct?(pct>50?'Cancelling more than 48 hours before the event':'Cancelling within 48 hours of the event'):'The event has already started'}</small></div></div>
   <div class="grp">Why are you cancelling?</div>${['I can’t attend anymore','Found a better price','Bought by mistake','Event was rescheduled','Other'].map(r=>`<div class="rsn" data-r="${r}"><i class="rd" style="border-color:rgba(245,242,234,.25)"></i><span>${r}</span></div>`).join('')}
-  <div class="grp">Refund summary</div><div class="box"><div class="ln"><span>Order total</span><span>${idr(rfO.total)}</span></div><div class="ln"><span>Cancellation fee</span><span>− ${idr(rfO.total-amt)}</span></div><div class="ln tot"><span>You’ll receive</span><span>${idr(amt)}</span></div></div><p class="sub2" style="margin:12px 4px">Refunded to ${rfO.pm||'VISA •••• 4242'} within 5–7 business days.</p>`};
+  <div class="grp">Refund summary</div><div class="box"><div class="ln"><span>Order total</span><span>${idr(rfO.total)}</span></div><div class="ln"><span>Cancellation fee</span><span>− ${idr(rfO.total-amt)}</span></div><div class="ln tot"><span>You’ll receive</span><span>${idr(amt)}</span></div></div><p class="sub2" style="margin:12px 4px">Refunded to ${rfO.pm||'your original payment method'} within 5–7 business days.</p>`};
 $('refundB').onclick=e=>{const r=e.target.closest('.rsn');if(!r)return;rfR=r.dataset.r;document.querySelectorAll('.rsn').forEach(x=>{x.classList.toggle('on',x===r);x.querySelector('.rd').style.cssText=x===r?'border-color:var(--pink);background:radial-gradient(circle,var(--pink) 42%,transparent 47%)':'border-color:rgba(245,242,234,.25)'});$('rfGo').disabled=!rfO.pct;buzz(5)};
 $('rfGo').onclick=()=>{const g=$('rfGo');g.innerHTML='<i class="ring"></i>Processing';buzz(10);setTimeout(()=>{TK=TK.filter(t=>t.id!==rfO.id);saveTK();ST.hist.unshift({id:rfO.id,snap:rfO.snap,seats:rfO.seats,total:rfO.total,status:'Refunded',order:rfO.order,ts:Date.now()});
   addNotif('pay','Refund initiated',`${idr(rfO.amt)} is on its way to ${rfO.pm||'your card'}`);save();renderTickets();g.innerHTML='Confirm cancellation';$('refundF').style.display='none';
@@ -1328,7 +1342,7 @@ R.profile=()=>{const u=ST.user,p=ST.pts,tier=p>=2000?'Platinum':p>=1000?'Gold':'
   $('profileB').innerHTML=`<div class="pcard"><i class="avc" style="--x:${c[0]};--y:${c[1]}">${AVS[u.av]}</i><div><h2>${u.name}</h2><small>${u.email}</small><span class="pillb p">★ ${tier} member</span></div></div>
   <div class="stats"><div><b>${TK.length}</b><small>UPCOMING</small></div><div><b>${ST.hist.filter(h=>h.status==='Completed').length}</b><small>ATTENDED</small></div><div><b>${p.toLocaleString()}</b><small>POINTS</small></div></div>
   <div class="rwb" data-g="rewards"><div style="display:flex;justify-content:space-between;font-size:14px"><b style="font-weight:450">${I('star')} Rewards</b><span class="mono" style="font-size:11px;color:var(--mut)">${(nx-p).toLocaleString()} pts to ${p>=1000?'Platinum':'Gold'}</span></div><div class="bar2"><i style="width:${Math.min(100,p/nx*100)}%"></i></div></div>
-  <div class="grp">Account</div>${lr(I('user'),'Edit profile','Name, photo, contact',undefined,'data-g="edit"',0)}${lr(I('card'),'Payment methods',`${ST.cards.length} cards · Apple Pay`,undefined,'data-g="pay"',1)}${lr(I('hist'),'Order history','Receipts & past tickets',undefined,'data-g="orders"',2)}${lr(I('heart'),'Saved events',`${ST.saved.length} saved`,undefined,'data-g="saved"',3)}${lr(I('bell'),'Notifications','Push, email & SMS',undefined,'data-g="notif"',4)}${lr(I('chat'),'Vibe people & messages','Private chats with your connections',undefined,'data-g="vibora"',5)}
+  <div class="grp">Account</div>${lr(I('user'),'Edit profile','Name, photo, contact',undefined,'data-g="edit"',0)}${lr(I('card'),'Payment methods',`${ST.cards.length} cards · UPI`,undefined,'data-g="pay"',1)}${lr(I('hist'),'Order history','Receipts & past tickets',undefined,'data-g="orders"',2)}${lr(I('heart'),'Saved events',`${ST.saved.length} saved`,undefined,'data-g="saved"',3)}${lr(I('bell'),'Notifications','Push, email & SMS',undefined,'data-g="notif"',4)}${lr(I('chat'),'Vibe people & messages','Private chats with your connections',undefined,'data-g="vibora"',5)}
   <div class="grp">Preferences</div>${lr(I('pin'),'City',ST.city,undefined,'data-g="city"',5)}${lr(I('globe'),'Language',ST.lang,undefined,'data-g="lang"',6)}${lr(I('shield'),'Security','Face ID, 2FA & devices',undefined,'data-g="sec"',7)}
   <span class="lbl2" style="margin-top:14px">APPEARANCE</span><div class="sseg3">${[['dark','Dark'],['light','Light'],['auto','Auto']].map(([k,n])=>`<button data-t="${k}" class="${ST.theme===k?'on':''}">${n}</button>`).join('')}</div>
   <div class="grp">Rewards & support</div>${lr(I('gift'),'Promos & gift cards',`Balance ${idr(ST.gift)}`,undefined,'data-g="promos"',8)}${lr(I('help'),'Help centre','FAQs & live chat',undefined,'data-g="help"',9)}${lr(I('scan'),'Gate scanner','Open the secure staff scanner',undefined,'data-g="scan"',10)}${lr(I('wifi'),'Demo: simulate offline','Shows the offline banner',tog('off'),'',11)}
@@ -1343,7 +1357,7 @@ mk('settings','Settings',{foot:'<button class="go full" id="stSave">Save changes
 const LANGS=['English','Bahasa Indonesia','हिन्दी','日本語','Español','Français'];
 R.settings=k=>{const T={edit:'Edit profile',security:'Security',lang:'Language',notif:'Notifications'},B=$('settingsB');$('settings').querySelector('.ttl2').textContent=T[k];$('settingsF').style.display=k==='edit'?'':'none';B.dataset.k=k;
   if(k==='edit'){stAv=ST.user.av;B.innerHTML=`<div class="av2" id="avG">${AVS.map((a,i)=>`<button class="${i===stAv?'on':''}" data-a="${i}" style="background:linear-gradient(135deg,${AVC[i][0]},${AVC[i][1]})">${a}</button>`).join('')}</div>
-    <span class="lbl2">FULL NAME</span><input class="inpf" id="eN" value="${ST.user.name}"><span class="lbl2">EMAIL</span><input class="inpf" id="eE" value="${ST.user.email}" inputmode="email"><span class="lbl2">PHONE</span><input class="inpf" id="eP" value="${ST.user.phone}" inputmode="tel"><span class="lbl2">BIRTHDAY</span><input class="inpf" type="date" value="1996-08-14">`}
+    <span class="lbl2">FULL NAME</span><input class="inpf" id="eN" value="${ST.user.name}"><span class="lbl2">EMAIL</span><input class="inpf" id="eE" value="${ST.user.email}" inputmode="email"><span class="lbl2">PHONE</span><input class="inpf" id="eP" value="${ST.user.phone}" inputmode="tel"><span class="lbl2">BIRTHDAY</span><input class="inpf" type="date">`}
   else if(k==='security')B.innerHTML=`<div class="grp" style="padding-top:6px">Sign-in</div>${lr(I('lock'),'Face ID / Touch ID','Unlock the app & confirm payments',tog('faceid'),'',0)}${lr(I('shield'),'Two-factor authentication','Extra code when you sign in',tog('tfa'),'',1)}${lr(I('bell'),'Login alerts','Tell me about new sign-ins',tog('alerts'),'',2)}${lr(I('key'),'Change password','Last changed 3 months ago',undefined,'data-x="pw"',3)}
     <div class="grp">Active devices</div>${[['iPhone 16 Pro','Jakarta · This device'],['MacBook Air','Bandung · 2 days ago'],['Pixel 9','Jakarta · 5 days ago']].map(([n,w],i)=>lr(I('phone'),n,w,i?`<button class="btn2 on" data-x="out">Sign out</button>`:`<span class="pillb g">Active</span>`,'',i+4)).join('')}<div class="grp">Danger zone</div>${lr(I('trash'),'Delete account','Permanently remove your data',undefined,'data-x="del"',7,'danger')}`;
   else if(k==='lang')B.innerHTML=LANGS.map((l,i)=>lr(I('globe'),l,'',ST.lang===l?'<span style="color:#D8FF3F;font-size:18px">✓</span>':'',`data-l="${l}"`,i)).join('')+'<p class="sub2" style="margin:14px 4px">Event names and venue details stay in their original language.</p>';
@@ -1358,7 +1372,7 @@ $('settingsB').onclick=e=>{const k=$('settingsB').dataset.k;const a=e.target.clo
 $('stSave').onclick=()=>{ST.user.name=$('eN').value.trim()||ST.user.name;ST.user.email=$('eE').value.trim()||ST.user.email;ST.user.phone=$('eP').value.trim()||ST.user.phone;ST.user.av=stAv;save();updateWelcomeGreeting();pop();R.profile();toast('Profile updated','✓')};
 /* payment methods */
 mk('pay','Payment methods',{foot:'<button class="go full" id="payAdd">Add new card</button>'});
-R.pay=()=>{$('payB').innerHTML=`<div class="grp" style="padding-top:6px">Wallets</div><div class="pm${ST.pm==='apple'?' on':''}" data-p="apple"><span class="cbr">Pay</span><div class="lrt"><b>Apple Pay</b><small>Authorize with Face ID</small></div>${ST.pm==='apple'?'<span class="pillb p">Default</span>':'<i class="rd"></i>'}</div>
+R.pay=()=>{$('payB').innerHTML=`<div class="grp" style="padding-top:6px">Wallets</div><div class="pm${ST.pm==='apple'?' on':''}" data-p="apple"><span class="cbr">UPI</span><div class="lrt"><b>UPI</b><small>Pay with any UPI app</small></div>${ST.pm==='apple'?'<span class="pillb p">Default</span>':'<i class="rd"></i>'}</div>
   <div class="grp">Cards</div>${ST.cards.map(c=>`<div class="pm${ST.pm===c.id?' on':''}" data-p="${c.id}"><span class="cbr ${c.brand}">${BR[c.brand]}</span><div class="lrt"><b>•••• ${c.last4}</b><small>Expires ${c.exp}</small></div>${ST.pm===c.id?'<span class="pillb p">Default</span>':`<button class="btn2 on" data-del="${c.id}" aria-label="Remove">${I('trash')}</button>`}</div>`).join('')}
   <p class="sub2" style="margin:14px 4px">Tap a method to make it your default. Cards are tokenized and never stored on this device.</p>`};
 $('payB').onclick=e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();ST.cards=ST.cards.filter(c=>c.id!=d.dataset.del);save();R.pay();toast('Card removed','×');return}const p=e.target.closest('.pm');if(p){ST.pm=p.dataset.p==='apple'?'apple':+p.dataset.p;save();buzz(5);R.pay()}};
@@ -1471,4 +1485,7 @@ $('dPro').onclick=openProfile;
 bellDot();applyTheme();cityLabel();renderRails();refreshHome(900);(async()=>{const googleSignIn=await completeGoogleCustomerSignIn();const signedIn=googleSignIn&&googleSignIn.signedIn;const googleError=new URLSearchParams(location.search).get('google_error');if(googleError){history.replaceState(null,'',location.pathname);toast(googleError,'!')}if(googleSignIn&&googleSignIn.newBuyer)obStart(1,{newBuyer:true});else if(!signedIn&&(new URLSearchParams(location.search).has('signin')||googleError))obStart(4);})();
 
 paintStack();
-</script></body></html>
+</script><script>(()=>{const typing=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea');
+addEventListener('focusin',e=>document.body.classList.toggle('typing',typing(e.target)&&matchMedia('(pointer:coarse)').matches));
+addEventListener('focusout',()=>setTimeout(()=>{if(!typing(document.activeElement))document.body.classList.remove('typing')},150))})();</script>
+</body></html>

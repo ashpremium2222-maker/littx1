@@ -129,8 +129,8 @@ function setMode(m){mode=m;const signup=m==='up',organiser=m==='org',organiserLo
  $('vGo').textContent=signup?'Verify and create account':organiser?'Verify and submit':organiserLogin?'Verify and open portal':'Verify and log in';
  const tab=signup||organiser?'up':'in';$('tabs').dataset.m=tab;
  document.querySelectorAll('#tabs [data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===tab));
- document.querySelector('[data-m="orgin"]').hidden=organiserLogin;
- document.querySelector('[data-m="org"]').hidden=organiser;
+ document.querySelector('[data-m="orgin"]').hidden=m!=='in';
+ document.querySelector('[data-m="org"]').hidden=m!=='up';
  const f=$('s1');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
 }
 document.querySelectorAll('#tabs [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
