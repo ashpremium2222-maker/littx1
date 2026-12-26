@@ -31,6 +31,7 @@ public class Main extends Activity {
       }
     });
     setContentView(web);
+    Edge.apply(this, web);
     web.loadUrl(base + "/");
   }
   private void signInWithGoogle() {
