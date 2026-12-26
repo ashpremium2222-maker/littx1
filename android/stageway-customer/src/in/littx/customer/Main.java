@@ -11,7 +11,7 @@ public class Main extends Activity {
     try { base = new BufferedReader(new InputStreamReader(getAssets().open("server.txt"))).readLine().trim().replaceAll("/+$", ""); }
     catch (IOException e) { throw new RuntimeException(e); }
     web = new WebView(this);
-    WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setUseWideViewPort(true); s.setLoadWithOverviewMode(true); s.setSupportZoom(false); s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false); s.setTextZoom(100); s.setUserAgentString(s.getUserAgentString() + " StagewayAndroid/1");
+    WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setUseWideViewPort(true); s.setLoadWithOverviewMode(false); s.setSupportZoom(false); s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false); s.setTextZoom(100); s.setUserAgentString(s.getUserAgentString() + " StagewayAndroid/1"); web.setInitialScale(100);
     web.setWebChromeClient(new WebChromeClient());
     web.setWebViewClient(new WebViewClient() {
       // The bundled page is served on the server's own origin, so /api calls and cookies work.
