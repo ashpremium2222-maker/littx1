@@ -868,7 +868,7 @@ $('savedB').onclick=e=>{const h=e.target.closest('.hrt');if(h){toggleSave(+h.dat
 
 /* ---------- navigation stack ---------- */
 let stack=['home'];
-function paintStack(){closeSheet();document.querySelectorAll('.view').forEach(v=>{const i=stack.indexOf(v.id);v.classList.toggle('off',i<0);v.classList.toggle('under',i>=0&&i<stack.length-1);v.style.zIndex=i<0?0:i+1});
+function paintStack(){const active=document.activeElement;if(active&&active!==document.body&&active.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea'))active.blur();closeSheet();document.querySelectorAll('.view').forEach(v=>{const i=stack.indexOf(v.id);v.classList.toggle('off',i<0);v.classList.toggle('under',i>=0&&i<stack.length-1);v.style.zIndex=i<0?0:i+1});
   const top=stack[stack.length-1];$('dock').classList.toggle('hide',!['home','tickets','profile','messages'].includes(top));
   $('dHome').classList.toggle('on',top==='home');$('dTix').classList.toggle('on',top==='tickets');$('dMessages').classList.toggle('on',top==='messages');$('dPro').classList.toggle('on',top==='profile')}
 const push=id=>{if(stack[stack.length-1]===id)return;stack.push(id);buzz(10);paintStack()};
@@ -964,7 +964,7 @@ async function fetchViboraThread(item,scroll=true){
     const thread=$('msgThread');$('msgInput').value=draft;$('msgSend').disabled=!draft.trim();if(messages.length){const date=document.createElement('div');date.className='msg-date';date.textContent='CONNECTED CONVERSATION';thread.append(date);rows.forEach(row=>thread.append(row))}else{const empty=document.createElement('div');empty.className='msg-state';empty.innerHTML='<b>Make the first move ✨</b><span>You are connected. Start with a little about the event that brought you together.</span>';thread.append(empty)}
     if(wasAtBottom)thread.scrollTop=thread.scrollHeight;
     let input=$('msgInput'),send=$('msgSend');input.oninput=()=>{send.disabled=!input.value.trim()};input.onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('msgForm').requestSubmit()}};
-    $('msgForm').onsubmit=async event=>{event.preventDefault();const body=input.value.trim();if(!body||send.disabled)return;send.disabled=true;input.disabled=true;try{await viboraApi(`/api/vibora/messages/${encodeURIComponent(profile.viboraId)}`,{method:'POST',body:JSON.stringify({body})});input.value='';input.disabled=false;await loadViboraInbox(false);input=$('msgInput');send=$('msgSend');input?.focus()}catch(error){input.disabled=false;send.disabled=false;toast(error.message,'!')}};
+    $('msgForm').onsubmit=async event=>{event.preventDefault();const body=input.value.trim();if(!body||send.disabled)return;send.disabled=true;input.disabled=true;try{await viboraApi(`/api/vibora/messages/${encodeURIComponent(profile.viboraId)}`,{method:'POST',body:JSON.stringify({body})});input.value='';input.disabled=false;await loadViboraInbox(false);input=$('msgInput');send=$('msgSend');if(stack[stack.length-1]==='messages')input?.focus()}catch(error){input.disabled=false;send.disabled=false;toast(error.message,'!')}};
     $('msgShell').classList.add('has-thread');clearInterval(viboraThreadTimer);viboraThreadTimer=setInterval(()=>{if(stack.includes('messages')&&viboraActiveId===profile.viboraId)fetchViboraThread(viboraInbox.find(entry=>entry.profile?.viboraId===profile.viboraId),false)},12000);
   }catch(error){$('msgConversation').innerHTML=`<div class="msg-open-hint"><h3>Message couldn’t load</h3><p>${esc(error.message)}</p><button class="go" type="button" data-msg-retry-thread>Try again</button></div>`}
 }
@@ -991,7 +991,7 @@ async function sendChatMessage(value){const message=String(value||'').trim();if(
     wait.remove();addChatMessage('assistant',data.reply,items);chatHistory.push({role:'assistant',content:data.reply});saveAIChat();
   }catch(_){
     wait.remove();const note='I can’t connect to the AI service right now. Please check your connection and try again.';addChatMessage('assistant',note);chatHistory.push({role:'assistant',content:note});saveAIChat();
-  }finally{chatBusy=false;$('q').focus()}}
+  }finally{chatBusy=false;if(stack[stack.length-1]==='ai')$('q').focus()}}
 function openAI(pre){if(!chatStarted){chatStarted=true;showChatWelcome()}if(pre)sendChatMessage(pre);}
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();sendChatMessage($('q').value);buzz(8)});
 $('chatSuggestions').addEventListener('click',e=>{const inbox=e.target.closest('[data-ai-inbox]');if(inbox){openViboraInbox();return}const social=e.target.closest('[data-ai-social]');if(social){openViboraAccount();return}const prefs=e.target.closest('[data-ai-prefs]');if(prefs){openAIPreferences();return}const b=e.target.closest('[data-prompt]');if(b)sendChatMessage(b.dataset.prompt)});
@@ -1051,7 +1051,7 @@ function renderSearch(){const raw=$('sq').value,q=raw.trim(),box=$('sres'),ai=sm
       box.innerHTML=`<div class="hi">${esc(data.reply||'Here’s what I found.')}</div>`+(matches.length?`<div class="lbl"><span>Live event matches</span><span>${matches.length}</span></div>`+matches.map(({e,i},n)=>row(e,i,n,`<small>${esc(e.when||e.date)}</small><small>${esc(e.venue)}</small>`,priceR(e))).join(''):`<div class="empty"><h3>No matching published events</h3><p>I couldn’t find a live event match for that vibe. Try another city, date, or mood.</p></div>`);
     }catch(error){if(requestId!==aiSearchSeq)return;box.innerHTML=`<div class="empty"><h3>AI picks are unavailable</h3><p>${esc(error.message||'Please try again.')}</p><button class="go" id="tryai">Try again</button></div>`}
   },550)}
-function openSearch(){renderSearch();push('search');setTimeout(()=>{try{$('sq').focus({preventScroll:true})}catch(e){}},700)}
+function openSearch(){renderSearch();push('search')}
 $('sq').oninput=renderSearch;$('sx').onclick=()=>{$('sq').value='';buzz(5);renderSearch();$('sq').focus()};
 $('sseg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===smode)return;smode=b.dataset.m;buzz(6);renderSearch()};
 $('sres').onclick=e=>{const c=e.target.closest('.cp');if(c){$('sq').value=c.dataset.q;buzz(5);renderSearch();return}
